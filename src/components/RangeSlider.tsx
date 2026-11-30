@@ -1,4 +1,4 @@
-import { useCallback, useRef, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 
 interface RangeSliderProps {
   min: number;
@@ -77,43 +77,58 @@ export function RangeSlider({
 
   const startPct = ((start - min) / (max - min)) * 100;
   const endPct = ((end - min) / (max - min)) * 100;
+  const totalSec = maxSeconds ?? 60;
 
   return (
     <div className="flex items-center gap-3">
-      <span className="w-10 text-right text-[11px] font-mono text-emerald-200/60">
-        {((start / 100) * (maxSeconds ?? 60)).toFixed(1)}s
+      <span className="font-mono-kignit w-11 text-right text-[11px] font-medium text-[var(--mute)]">
+        {((start / 100) * totalSec).toFixed(1)}s
       </span>
       <div
         ref={trackRef}
         className="relative h-10 flex-1 cursor-pointer touch-none select-none"
         onPointerDown={onPointer}
       >
-        <div className="absolute left-0 right-0 top-1/2 h-2.5 -translate-y-1/2 rounded-full bg-emerald-500/15" />
         <div
-          className="absolute top-1/2 h-2.5 -translate-y-1/2 rounded-full bg-emerald-500/40"
-          style={{ left: `${startPct}%`, right: `${100 - endPct}%` }}
+          className="absolute inset-x-0 top-1/2 h-2 -translate-y-1/2 rounded-full"
+          style={{ backgroundColor: "var(--track)" }}
+        />
+        <div
+          className="absolute top-1/2 h-2 -translate-y-1/2 rounded-full"
+          style={{
+            left: `${startPct}%`,
+            right: `${100 - endPct}%`,
+            backgroundColor: "var(--acc)",
+            opacity: 0.55,
+          }}
         />
         <div
           data-thumb="start"
-          className="absolute top-1/2 z-10 h-9 w-5 -translate-x-1/2 -translate-y-1/2 cursor-grab rounded-[5px] border-2 border-emerald-400 bg-emerald-50 shadow-md active:cursor-grabbing"
-          style={{ left: `${startPct}%` }}
+          aria-label="Segment start"
+          className="absolute top-1/2 z-10 flex h-8 w-5 -translate-x-1/2 -translate-y-1/2 cursor-grab items-center justify-center rounded-md border-2 shadow-sm active:cursor-grabbing"
+          style={{
+            left: `${startPct}%`,
+            backgroundColor: "var(--ring)",
+            borderColor: "var(--acc)",
+          }}
         >
-          <svg viewBox="0 0 18 24" className="h-full w-full fill-[#333]">
-            <path d="M12,16A2,2 0 0,1 14,18A2,2 0 0,1 12,20A2,2 0 0,1 10,18A2,2 0 0,1 12,16M12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12A2,2 0 0,1 12,10M12,4A2,2 0 0,1 14,6A2,2 0 0,1 12,8A2,2 0 0,1 10,6A2,2 0 0,1 12,4Z" />
-          </svg>
+          <span className="h-3.5 w-0.5 rounded-full" style={{ backgroundColor: "var(--acc)" }} />
         </div>
         <div
           data-thumb="end"
-          className="absolute top-1/2 z-10 h-9 w-5 -translate-x-1/2 -translate-y-1/2 cursor-grab rounded-[5px] border-2 border-emerald-400 bg-emerald-50 shadow-md active:cursor-grabbing"
-          style={{ left: `${endPct}%` }}
+          aria-label="Segment end"
+          className="absolute top-1/2 z-10 flex h-8 w-5 -translate-x-1/2 -translate-y-1/2 cursor-grab items-center justify-center rounded-md border-2 shadow-sm active:cursor-grabbing"
+          style={{
+            left: `${endPct}%`,
+            backgroundColor: "var(--ring)",
+            borderColor: "var(--acc)",
+          }}
         >
-          <svg viewBox="0 0 18 24" className="h-full w-full fill-[#333]">
-            <path d="M12,16A2,2 0 0,1 14,18A2,2 0 0,1 12,20A2,2 0 0,1 10,18A2,2 0 0,1 12,16M12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12A2,2 0 0,1 12,10M12,4A2,2 0 0,1 14,6A2,2 0 0,1 12,8A2,2 0 0,1 10,6A2,2 0 0,1 12,4Z" />
-          </svg>
+          <span className="h-3.5 w-0.5 rounded-full" style={{ backgroundColor: "var(--acc)" }} />
         </div>
       </div>
-      <span className="w-10 text-left text-[11px] font-mono text-emerald-200/60">
-        {((end / 100) * (maxSeconds ?? 60)).toFixed(1)}s
+      <span className="font-mono-kignit w-11 text-[11px] font-medium text-[var(--mute)]">
+        {((end / 100) * totalSec).toFixed(1)}s
       </span>
     </div>
   );

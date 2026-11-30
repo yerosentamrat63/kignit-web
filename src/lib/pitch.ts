@@ -82,6 +82,7 @@ export interface KignitTemplate {
   name: string;
   amharic: string;
   description: string;
+  descriptionAm?: string;
   profile: number[]; // length 12, relative to tonic
 }
 
@@ -98,6 +99,7 @@ export const KIGNITS: KignitTemplate[] = [
     name: "Tizita (Major)",
     amharic: "ትዝታ",
     description: "Nostalgic, sweet pentatonic mode. Common in love songs and mezmurs.",
+    descriptionAm: "ናፍቆት የሚቀሰቅስ ጣፋጭ የአምስት ድምፅ ቅኝት። በፍቅር ዘፈኖችና በመዝሙሮች የተለመደ።",
     // 0, 2, 4, 7, 9  (major pentatonic-like)
     profile: T([5, 0, 3, 0, 4, 0, 0, 4, 0, 3, 0, 0]),
   },
@@ -105,6 +107,7 @@ export const KIGNITS: KignitTemplate[] = [
     name: "Tizita (Minor)",
     amharic: "ትዝታ (ደቂቅ)",
     description: "Melancholic variant of Tizita.",
+    descriptionAm: "የትዝታ ሐዘን የተሞላበት ዓይነት።",
     // 0, 3, 5, 7, 10
     profile: T([5, 0, 0, 3, 0, 3, 0, 4, 0, 0, 3, 0]),
   },
@@ -112,6 +115,7 @@ export const KIGNITS: KignitTemplate[] = [
     name: "Bati (Major)",
     amharic: "ባቲ",
     description: "Bright, festive mode used across Amhara and Oromo music.",
+    descriptionAm: "ብሩህና ደስ የሚያሰኝ ቅኝት፤ በአማራና በኦሮሞ ሙዚቃ በስፋት ይውላል።",
     // 0, 2, 5, 7, 9
     profile: T([5, 0, 3, 0, 0, 3, 0, 4, 0, 3, 0, 0]),
   },
@@ -119,6 +123,7 @@ export const KIGNITS: KignitTemplate[] = [
     name: "Bati (Minor)",
     amharic: "ባቲ (ደቂቅ)",
     description: "Somber Bati variant.",
+    descriptionAm: "የባቲ ረጋ ያለና ሐዘን አዘል ዓይነት።",
     // 0, 3, 5, 7, 10
     profile: T([5, 0, 0, 3, 0, 3, 0, 4, 0, 0, 3, 0]),
   },
@@ -126,6 +131,7 @@ export const KIGNITS: KignitTemplate[] = [
     name: "Ambassel",
     amharic: "አምባሰል",
     description: "Reflective, prayerful mode — very common in mezmurs and begena music.",
+    descriptionAm: "የጸሎትና የማሰላሰል ስሜት ያለው ቅኝት — በመዝሙርና በበገና በጣም የተለመደ።",
     // 0, 1, 5, 7, 8
     profile: T([5, 3, 0, 0, 0, 3, 0, 4, 3, 0, 0, 0]),
   },
@@ -133,12 +139,24 @@ export const KIGNITS: KignitTemplate[] = [
     name: "Anchihoye",
     amharic: "አንቺሆዬ",
     description: "Playful, spirited mode found in Ethiopian folk and church music.",
+    descriptionAm: "በኢትዮጵያ ባህላዊና ቤተክርስቲያን ሙዚቃ ውስጥ የሚገኝ ደማቅ ቅኝት።",
     // 0, 1, 5, 6, 8  (approximate)
     profile: T([5, 3, 0, 0, 0, 3, 3, 0, 3, 0, 0, 0]),
   },
 ];
 
 export const PITCH_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+export const PITCH_NAMES_AM = ["ዶ", "ዶ#", "ሬ", "ሬ#", "ሚ", "ፋ", "ፋ#", "ሶ", "ሶ#", "ላ", "ላ#", "ሲ"];
+
+export function getLocalizedKignitName(k: KignitTemplate, isAmharic: boolean): string {
+  return isAmharic ? k.amharic : k.name;
+}
+
+export function getLocalizedKignitDescription(k: KignitTemplate, isAmharic: boolean): string {
+  if (!isAmharic) return k.description;
+  if (k.descriptionAm) return k.descriptionAm;
+  return KIGNITS.find((item) => item.name === k.name)?.descriptionAm ?? k.description;
+}
 
 export interface KignitMatch {
   kignit: KignitTemplate;
@@ -190,10 +208,11 @@ export function scaleDegrees(template: KignitTemplate): number[] {
 }
 
 // Note names for the scale, starting on `tonic` and wrapping to tonic+octave.
-export function scaleNotes(template: KignitTemplate, tonic: number): string[] {
+export function scaleNotes(template: KignitTemplate, tonic: number, amharic = false): string[] {
+  const names = amharic ? PITCH_NAMES_AM : PITCH_NAMES;
   const degs = scaleDegrees(template);
-  const notes = degs.map((d) => PITCH_NAMES[(tonic + d) % 12]);
-  notes.push(PITCH_NAMES[tonic] + "′"); // octave
+  const notes = degs.map((d) => names[(tonic + d) % 12]);
+  notes.push(names[tonic] + "′"); // octave
   return notes;
 }
 

@@ -1,24 +1,22 @@
-# Kirar Melody Finder
+# Kignit (ቅኝት)
 
-ቅኝት finder for Ethiopian kirar musics (በገና as well if possible) after hearing the mezmur
+Ethiopian **Kignit (ቅኝት)** detector and chromatic tuner for kirar and begena mezmurs, built for iOS, Android web browsers, and PC.
 
-This project was built with [Lovable](https://lovable.dev).
+- **Web App:** [https://kignit.vercel.app](https://kignit.vercel.app)
+- **Android App:** [yerosentamrat63/kignit](https://github.com/yerosentamrat63/kignit)
 
-## Build with Lovable
+## Features
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/b8515bc3-3888-427a-9679-56531aaf6332).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+- **Kignit Detector**: Live microphone listening (raw mic with AEC/noise suppression/AGC disabled), live input level & pitch meter, 12-pitch scale ring & histogram, and audio file upload (`mp3`, `m4a`, `aac`, `wav`, `ogg`, `flac`) with waveform preview and 120s segment cropping.
+- **Scales Reference**: Interactive tonic selector (`C`–`B` / `ዶ`–`ሲ`) and all 6 Ethiopian modal scales (`Tizita Major/Minor`, `Bati Major/Minor`, `Ambassel`, `Anchihoye`).
+- **Chromatic Tuner**: Semicircular cents gauge with real-time YIN pitch detection and cents/Hz readout.
+- **History**: Persistent local detection history grouped by date with top-5 match breakdowns.
+- **Bilingual & Dual Theme**: Full English and Amharic (`አማርኛ`) support plus Light and Dark themes.
 
 ## Development
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
+npm install
 npm run dev
+npm run build
 ```

@@ -1,15 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#0d241b"/>
-      <stop offset="100%" stop-color="#06130e"/>
-    </linearGradient>
-  </defs>
-  <rect width="192" height="192" rx="32" fill="url(#bg)"/>
-  <g transform="translate(96,96)">
-    <!-- Eighth note -->
-    <ellipse cx="-18" cy="18" rx="18" ry="13" fill="#34d399" transform="rotate(-20)"/>
-    <rect x="-2" y="-55" width="6" height="73" rx="3" fill="#34d399"/>
-    <path d="M4,-55 Q30,-50 36,-30 Q38,-22 34,-14" stroke="#10b981" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <rect width="192" height="192" rx="44" fill="#565449"/>
+  <g transform="translate(28, 28) scale(1.4167)" fill="none" stroke="#fffbf4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M24 16 C24 46 30 64 48 72 C66 64 72 46 72 16" stroke-width="6.5"/>
+    <line x1="15" y1="18" x2="81" y2="18" stroke-width="6.5"/>
+    <line x1="39" y1="81" x2="57" y2="81" stroke-width="6.5"/>
+    <line x1="37" y1="22" x2="37" y2="58" stroke-width="4"/>
+    <line x1="48" y1="22" x2="48" y2="66" stroke-width="4"/>
+    <line x1="59" y1="22" x2="59" y2="58" stroke-width="4"/>
   </g>
 </svg>

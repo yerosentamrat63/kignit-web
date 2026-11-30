@@ -12,6 +12,8 @@ type LovableEvents = {
   ) => void;
 };
 
+
+
 declare global {
   interface Window {
     __lovableEvents?: LovableEvents;

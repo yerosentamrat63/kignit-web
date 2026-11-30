@@ -1,27 +1,21 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
-import {
-  autoCorrelate,
-  freqToPitchClass,
-  matchKignit,
-  PITCH_NAMES,
-  scaleNotes,
-  scaleIntervals,
-  type KignitMatch,
-} from "@/lib/pitch";
+import { KignitHeader } from "@/components/KignitHeader";
+import { DetailedMatchCard } from "@/components/MatchCard";
+import { NoteRing } from "@/components/NoteRing";
 import { RangeSlider } from "@/components/RangeSlider";
-import { saveEntry, type HistoryEntry } from "@/lib/history";
+import { MAX_SEGMENT_SECONDS, useDetector } from "@/lib/detector-store";
+import { useSettings } from "@/lib/settings";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "ቅኝት Finder — Ethiopian Kirar & Begena Kignit Detector" },
+      { title: "Kignit — Ethiopian Kignit Detector" },
       {
         name: "description",
         content:
           "Detect the ቅኝት (kignit) of Ethiopian kirar and begena mezmurs — Tizita, Bati, Ambassel, Anchihoye — by listening or uploading audio.",
       },
-      { property: "og:title", content: "ቅኝት Finder — Ethiopian Kignit Detector" },
+      { property: "og:title", content: "Kignit — Ethiopian Kignit Detector" },
       {
         property: "og:description",
         content: "Identify the Ethiopian modal scale of any kirar or begena mezmur in seconds.",
@@ -30,64 +24,8 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: Index,
+  component: DetectorPage,
 });
-
-type Status = "idle" | "recording" | "loading" | "cropping" | "analyzing" | "done" | "error";
-
-const MAX_SEGMENT_SECONDS = 120;
-
-function yieldToMainThread(): Promise<void> {
-  return new Promise((r) => setTimeout(r, 16));
-}
-
-function drawWaveform(
-  canvas: HTMLCanvasElement,
-  data: Float32Array,
-  sampleRate: number,
-  startPct: number,
-  endPct: number,
-) {
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-  const w = canvas.width;
-  const h = canvas.height;
-  ctx.clearRect(0, 0, w, h);
-
-  const totalSamples = data.length;
-  const pixelsPerSample = totalSamples / w;
-  const peaks = new Float32Array(w);
-  for (let x = 0; x < w; x++) {
-    const start = Math.floor(x * pixelsPerSample);
-    const end = Math.floor((x + 1) * pixelsPerSample);
-    let peak = 0;
-    for (let i = start; i < end && i < totalSamples; i++) {
-      const abs = Math.abs(data[i]);
-      if (abs > peak) peak = abs;
-    }
-    peaks[x] = peak;
-  }
-
-  const mid = h / 2;
-  ctx.beginPath();
-  for (let x = 0; x < w; x++) {
-    const barH = peaks[x] * (h * 0.9);
-    ctx.moveTo(x, mid - barH);
-    ctx.lineTo(x, mid + barH);
-  }
-  ctx.strokeStyle = "rgba(52, 211, 153, 0.4)";
-  ctx.lineWidth = 1;
-  ctx.stroke();
-
-  const sx = (startPct / 100) * w;
-  const ex = (endPct / 100) * w;
-  ctx.fillStyle = "rgba(52, 211, 153, 0.12)";
-  ctx.fillRect(sx, 0, ex - sx, h);
-
-  ctx.fillStyle = "rgba(52, 211, 153, 0.5)";
-  ctx.fillRect(sx, 0, 2, h);
-  ctx.fillRect(ex - 2, 0, 2, h);
-}
 
 function formatTime(seconds: number): string {
   const m = Math.floor(seconds / 60);
@@ -95,601 +33,470 @@ function formatTime(seconds: number): string {
   return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
-function freqToNoteName(freq: number): string {
+function freqToNoteName(freq: number, pitchNames: string[]): string {
   const noteNum = 12 * (Math.log(freq / 440) / Math.log(2)) + 69;
   const octave = Math.floor(noteNum / 12) - 1;
-  const pc = Math.round(((noteNum % 12) + 12) % 12);
-  return `${PITCH_NAMES[pc]}${octave}`;
+  const pc = Math.round(((noteNum % 12) + 12) % 12) % 12;
+  return `${pitchNames[pc]}${octave}`;
 }
 
-function Index() {
-  const [status, setStatus] = useState<Status>("idle");
-  const [error, setError] = useState<string | null>(null);
-  const [histogram, setHistogram] = useState<number[]>(new Array(12).fill(0));
-  const [matches, setMatches] = useState<KignitMatch[]>([]);
-  const [elapsed, setElapsed] = useState(0);
-  const [progress, setProgress] = useState(0);
-  const [liveLevel, setLiveLevel] = useState(0);
-  const [liveFreq, setLiveFreq] = useState(0);
+function DetectorPage() {
+  const { strings } = useSettings();
+  const {
+    status,
+    error,
+    histogram,
+    matches,
+    elapsed,
+    progress,
+    liveLevel,
+    liveFreq,
+    segmentStart,
+    segmentEnd,
+    fileName,
+    fileDuration,
+    selectedDuration,
+    waveformPeaks,
+    pendingEntry,
+    entryName,
+    savedFlash,
+    setEntryName,
+    startRecording,
+    stopRecording,
+    loadFile,
+    handleStartChange,
+    handleEndChange,
+    resetCrop,
+    analyzeSegment,
+    handleSaveEntry,
+    backToCrop,
+  } = useDetector();
 
-  const [segmentStart, setSegmentStart] = useState(0);
-  const [segmentEnd, setSegmentEnd] = useState(100);
-  const [fileName, setFileName] = useState("");
-  const [fileDuration, setFileDuration] = useState(0);
-  const [selectedDuration, setSelectedDuration] = useState(0);
-
-  const [pendingEntry, setPendingEntry] = useState<Omit<
-    HistoryEntry,
-    "id" | "timestamp" | "name"
-  > | null>(null);
-  const [entryName, setEntryName] = useState("");
-  const [savedFlash, setSavedFlash] = useState(false);
-
-  const audioCtxRef = useRef<AudioContext | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const rafRef = useRef<number | null>(null);
-  const histRef = useRef<number[]>(new Array(12).fill(0));
-  const startTimeRef = useRef<number>(0);
-  const audioDataRef = useRef<Float32Array | null>(null);
-  const sampleRateRef = useRef<number>(0);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-
-  useEffect(() => () => cleanup(), []);
-
-  useEffect(() => {
-    const data = audioDataRef.current;
-    if (status === "cropping" && data && canvasRef.current) {
-      drawWaveform(canvasRef.current, data, sampleRateRef.current, segmentStart, segmentEnd);
-    }
-  }, [status, segmentStart, segmentEnd]);
-
-  function cleanup() {
-    if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    streamRef.current?.getTracks().forEach((t) => t.stop());
-    audioCtxRef.current?.close().catch(() => {});
-    audioCtxRef.current = null;
-    streamRef.current = null;
-    rafRef.current = null;
-  }
-
-  async function start() {
-    setError(null);
-    setMatches([]);
-    setPendingEntry(null);
-    setSavedFlash(false);
-    histRef.current = new Array(12).fill(0);
-    setHistogram([...histRef.current]);
-    setLiveLevel(0);
-    setLiveFreq(0);
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: false,
-          noiseSuppression: false,
-          autoGainControl: false,
-        },
-      });
-      streamRef.current = stream;
-      const AC =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      const ctx = new AC();
-      audioCtxRef.current = ctx;
-      const source = ctx.createMediaStreamSource(stream);
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 2048;
-      source.connect(analyser);
-      const buf = new Float32Array(analyser.fftSize);
-      setStatus("recording");
-      startTimeRef.current = performance.now();
-
-      const tick = () => {
-        analyser.getFloatTimeDomainData(buf);
-        let sum = 0;
-        for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
-        setLiveLevel(Math.sqrt(sum / buf.length));
-        const freq = autoCorrelate(buf, ctx.sampleRate);
-        setLiveFreq(freq);
-        if (freq > 60 && freq < 1500) {
-          const pc = freqToPitchClass(freq);
-          histRef.current[pc] += 1;
-          setHistogram([...histRef.current]);
-        }
-        setElapsed((performance.now() - startTimeRef.current) / 1000);
-        rafRef.current = requestAnimationFrame(tick);
-      };
-      tick();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Microphone access failed");
-      setStatus("error");
-    }
-  }
-
-  function stop() {
-    if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    streamRef.current?.getTracks().forEach((t) => t.stop());
-    audioCtxRef.current?.close().catch(() => {});
-    setStatus("analyzing");
-    const results = matchKignit(histRef.current);
-    setMatches(results.slice(0, 5));
-    setStatus("done");
-    setPendingEntry({
-      method: "mic",
-      duration: elapsed,
-      matches: results.slice(0, 5),
-      histogram: [...histRef.current],
-      totalNotes: histRef.current.reduce((s, v) => s + v, 0),
-    });
-    setEntryName("");
-    setSavedFlash(false);
-  }
-
-  async function loadFile(file: File) {
-    setError(null);
-    setMatches([]);
-    setPendingEntry(null);
-    setSavedFlash(false);
-    setFileName(file.name);
-    setStatus("loading");
-    try {
-      const AC =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      const ctx = new AC();
-      const arrayBuf = await file.arrayBuffer();
-      const audioBuf = await ctx.decodeAudioData(arrayBuf);
-      ctx.close().catch(() => {});
-
-      const data = audioBuf.getChannelData(0);
-      const sr = audioBuf.sampleRate;
-      const duration = data.length / sr;
-      audioDataRef.current = data;
-      sampleRateRef.current = sr;
-      setFileDuration(duration);
-
-      const initialEnd = Math.min(100, (MAX_SEGMENT_SECONDS / duration) * 100);
-      setSegmentStart(0);
-      setSegmentEnd(initialEnd);
-      setSelectedDuration(Math.min(duration, MAX_SEGMENT_SECONDS));
-      setStatus("cropping");
-
-      requestAnimationFrame(() => {
-        if (canvasRef.current) {
-          drawWaveform(canvasRef.current, data, sr, 0, initialEnd);
-        }
-      });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not decode audio");
-      setStatus("error");
-    }
-  }
-
-  function handleStartChange(value: number) {
-    const maxEnd = Math.min(100, value + (MAX_SEGMENT_SECONDS / fileDuration) * 100);
-    const newEnd = Math.min(segmentEnd, maxEnd);
-    const newStart = Math.min(value, newEnd - 0.5);
-    setSegmentStart(newStart);
-    setSegmentEnd(newEnd);
-    setSelectedDuration(((newEnd - newStart) / 100) * fileDuration);
-  }
-
-  function handleEndChange(value: number) {
-    const minStart = Math.max(0, value - (MAX_SEGMENT_SECONDS / fileDuration) * 100);
-    const newStart = Math.max(segmentStart, minStart);
-    const newEnd = Math.max(value, newStart + 0.5);
-    setSegmentStart(newStart);
-    setSegmentEnd(newEnd);
-    setSelectedDuration(((newEnd - newStart) / 100) * fileDuration);
-  }
-
-  function resetCrop() {
-    const initialEnd = Math.min(100, (MAX_SEGMENT_SECONDS / fileDuration) * 100);
-    setSegmentStart(0);
-    setSegmentEnd(initialEnd);
-    setSelectedDuration(Math.min(fileDuration, MAX_SEGMENT_SECONDS));
-  }
-
-  function downsample(data: Float32Array, fromRate: number, toRate: number): Float32Array {
-    const ratio = fromRate / toRate;
-    const len = Math.floor(data.length / ratio);
-    const out = new Float32Array(len);
-    for (let i = 0; i < len; i++) {
-      const start = Math.floor(i * ratio);
-      const end = Math.min(Math.floor((i + 1) * ratio), data.length);
-      let sum = 0;
-      for (let j = start; j < end; j++) sum += data[j];
-      out[i] = sum / (end - start);
-    }
-    return out;
-  }
-
-  async function analyzeSegment() {
-    const data = audioDataRef.current;
-    if (!data) return;
-
-    setError(null);
-    setMatches([]);
-    histRef.current = new Array(12).fill(0);
-    setProgress(0);
-    setStatus("analyzing");
-
-    const sr = sampleRateRef.current;
-    const totalSamples = data.length;
-    const startSample = Math.floor((segmentStart / 100) * totalSamples);
-    const endSample = Math.floor((segmentEnd / 100) * totalSamples);
-    const segmentData = downsample(data.slice(startSample, endSample), sr, 4000);
-    const analysisSr = 4000;
-
-    const windowSize = 1024;
-    const hop = 256;
-    const totalWindows = Math.floor((segmentData.length - windowSize) / hop);
-    let lastYield = performance.now();
-
-    for (let i = 0; i + windowSize < segmentData.length; i += hop) {
-      const slice = segmentData.slice(i, i + windowSize);
-      const freq = autoCorrelate(slice, analysisSr);
-      if (freq > 60 && freq < 1500) {
-        const pc = freqToPitchClass(freq);
-        histRef.current[pc] += 1;
-      }
-      const windowIndex = Math.floor(i / hop);
-      if (performance.now() - lastYield > 100) {
-        setProgress(Math.round((windowIndex / totalWindows) * 100));
-        await yieldToMainThread();
-        lastYield = performance.now();
-      }
-    }
-
-    setHistogram([...histRef.current]);
-    const results = matchKignit(histRef.current);
-    setMatches(results.slice(0, 5));
-    setStatus("done");
-    setPendingEntry({
-      method: "file",
-      fileName,
-      duration: selectedDuration,
-      matches: results.slice(0, 5),
-      histogram: [...histRef.current],
-      totalNotes: histRef.current.reduce((s, v) => s + v, 0),
-    });
-    setEntryName("");
-    setSavedFlash(false);
-  }
-
-  function handleSaveEntry() {
-    if (!pendingEntry) return;
-    saveEntry({
-      ...pendingEntry,
-      name: entryName.trim() || undefined,
-    });
-    setPendingEntry(null);
-    setEntryName("");
-    setSavedFlash(true);
-    setTimeout(() => setSavedFlash(false), 3000);
-  }
-
-  function backToCrop() {
-    setStatus("cropping");
-  }
-
+  const isAm = strings.isAmharic;
   const maxHist = Math.max(1, ...histogram);
-  const totalNotes = histogram.reduce((s, v) => s + v, 0);
+  const totalNotes = histogram.reduce((s, v) => s + Math.round(v), 0);
 
   return (
-    <div className="parchment-bg min-h-screen pb-20 font-sans text-text-primary">
-      <div className="mx-auto max-w-3xl px-5 py-10 sm:py-16">
-        <header className="mb-12 text-center">
-          <div className="mb-4 inline-flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-emerald-500/60">
-            <span className="inline-block h-px w-6 bg-emerald-500/30" />
-            ክራር · በገና · ቅኝት
-            <span className="inline-block h-px w-6 bg-emerald-500/30" />
-          </div>
-          <h1 className="font-serif text-4xl font-bold tracking-tight sm:text-5xl">
-            ቅኝት <span className="text-gradient-gold">Finder</span>
-          </h1>
-          <p className="mt-3 font-sans text-sm text-text-secondary sm:text-base">
-            Play or upload a mezmur — we'll detect the Ethiopian kignit (Tizita, Bati, Ambassel,
-            Anchihoye) from its melody.
-          </p>
-        </header>
+    <div
+      className="mx-auto max-w-xl px-5"
+      style={{
+        paddingTop: "calc(20px + env(safe-area-inset-top, 0px))",
+        paddingBottom: "calc(112px + env(safe-area-inset-bottom, 0px))",
+      }}
+    >
+      <KignitHeader
+        showBrand
+        titleA={strings.detectorTitleA}
+        titleB={strings.detectorTitleB}
+        lead={strings.detectorLead}
+      />
 
-        <section className="manuscript-card rounded-xl p-5 sm:p-7">
-          <div className="flex flex-col gap-3 sm:flex-row">
-            {status !== "recording" ? (
-              <button
-                onClick={start}
-                disabled={status === "analyzing"}
-                className="btn-gold flex-1 rounded-lg px-5 py-4 text-sm tracking-wide"
-              >
-                Listen to Mezmur
-              </button>
-            ) : (
-              <button
-                onClick={stop}
-                className="flex-1 animate-pulse rounded-lg bg-red-600 px-5 py-4 text-sm font-semibold tracking-wide text-white shadow-lg shadow-red-600/20 transition hover:bg-red-500 active:scale-[0.97]"
-              >
-                Stop & Analyze ({elapsed.toFixed(1)}s)
-              </button>
-            )}
+      {/* 12-pitch Circular Note Ring */}
+      {(status === "idle" || status === "recording" || status === "done" || status === "error") && (
+        <div className="my-4">
+          <NoteRing
+            pitchNames={strings.pitchNames}
+            activeMatch={matches.length > 0 ? matches[0] : null}
+            histogram={histogram}
+            liveLevel={liveLevel}
+            isRecording={status === "recording"}
+          />
+        </div>
+      )}
 
-            {status !== "cropping" && status !== "loading" && (
-              <label className="btn-outline flex-1 cursor-pointer rounded-lg px-5 py-4 text-center text-sm tracking-wide">
-                Upload Audio
-                <input
-                  type="file"
-                  accept="audio/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) loadFile(f);
-                  }}
-                />
-              </label>
-            )}
-          </div>
+      {/* Primary Action Buttons */}
+      <div id="kignit-actions" className="flex flex-col gap-3 sm:flex-row">
+        {status !== "recording" ? (
+          <button
+            type="button"
+            disabled={status === "analyzing" || status === "loading"}
+            onClick={startRecording}
+            className="kignit-btn-primary flex h-14 flex-1 items-center justify-center gap-2.5 rounded-[28px] px-6 text-[16px]"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <rect x="9" y="2" width="6" height="12" rx="3" />
+              <path d="M5 10a7 7 0 0 0 14 0" />
+              <line x1="12" y1="17" x2="12" y2="21" />
+              <line x1="8" y1="21" x2="16" y2="21" />
+            </svg>
+            <span>{strings.listenBtn}</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={stopRecording}
+            className="font-display flex h-14 flex-1 items-center justify-center gap-2.5 rounded-[28px] px-6 text-[16px] font-bold text-white transition active:scale-[0.98]"
+            style={{ backgroundColor: "var(--danger-fg)" }}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+              <rect x="6" y="6" width="12" height="12" rx="3" />
+            </svg>
+            <span>{strings.stopAnalyzeBtn(elapsed)}</span>
+          </button>
+        )}
 
-          {status === "recording" && (
-            <div className="mt-4 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-4">
-              <div className="mb-2 flex items-center justify-between">
-                <span className="text-[10px] font-sans uppercase tracking-[0.15em] text-emerald-500/50">
-                  Live input
-                </span>
-                <span
-                  className={`font-mono text-xs ${
-                    liveFreq > 0 ? "text-emerald-300" : "text-text-muted"
-                  }`}
-                >
-                  {liveFreq > 0
-                    ? `${freqToNoteName(liveFreq)} · ${liveFreq.toFixed(0)} Hz`
-                    : "… no clear pitch"}
-                </span>
-              </div>
-              <div className="h-2 overflow-hidden rounded-full bg-emerald-500/10">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-emerald-700 to-emerald-400 transition-[width] duration-75"
-                  style={{ width: `${Math.min(100, liveLevel * 400)}%` }}
-                />
-              </div>
-              {liveLevel < 0.01 && elapsed > 2 && (
-                <p className="mt-2 text-[11px] leading-relaxed text-text-muted">
-                  Mic level is very low — nothing is reaching it. If music is playing from the
-                  speaker, try turning the volume up or moving the phone closer.
-                </p>
-              )}
-            </div>
-          )}
-
-          {status !== "cropping" && status !== "loading" && status !== "recording" && (
-            <p className="mt-4 border-t border-emerald-500/10 pt-4 text-[11px] leading-relaxed text-text-muted">
-              You can also detect a mezmur playing in another app — start it on Samsung Music or
-              YouTube Music, then press "Listen to Mezmur" and it will listen to what's playing from
-              the speaker.
-            </p>
-          )}
-
-          {error && (
-            <p className="mt-4 rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2 text-sm text-red-300">
-              {error}
-            </p>
-          )}
-
-          {status === "loading" && (
-            <div className="mt-6">
-              <div className="flex items-center justify-center gap-3 py-6">
-                <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-emerald-500/30 border-t-emerald-400" />
-                <span className="text-sm font-sans tracking-wide text-text-secondary">
-                  Loading audio…
-                </span>
-              </div>
-            </div>
-          )}
-
-          {status === "analyzing" && progress > 0 && (
-            <div className="mt-6">
-              <div className="mb-2 flex items-center justify-between text-xs font-sans tracking-wider text-text-muted">
-                <span>Analyzing segment</span>
-                <span>{progress}%</span>
-              </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-emerald-500/10">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-emerald-600 to-emerald-400 transition-all duration-300"
-                  style={{ width: `${progress}%` }}
-                />
-              </div>
-            </div>
-          )}
-
-          {status === "cropping" && (
-            <div className="mt-6">
-              <div className="mb-3 flex items-center justify-between border-b border-emerald-500/10 pb-2 text-xs font-sans tracking-wide text-text-muted">
-                <span className="truncate">{fileName}</span>
-                <span>{formatTime(fileDuration)} total</span>
-              </div>
-
-              <canvas
-                ref={canvasRef}
-                className="w-full rounded-lg"
-                height={140}
-                style={{ imageRendering: "crisp-edges" }}
-              />
-
-              <div className="mt-4">
-                <RangeSlider
-                  min={0}
-                  max={100}
-                  step={0.1}
-                  start={segmentStart}
-                  end={segmentEnd}
-                  maxSeconds={MAX_SEGMENT_SECONDS}
-                  onStartChange={handleStartChange}
-                  onEndChange={handleEndChange}
-                />
-              </div>
-
-              <div className="mt-4 flex items-center justify-between rounded-lg border border-emerald-500/10 bg-emerald-500/5 px-3 py-2 text-xs tracking-wide text-text-secondary">
-                <span>Selected: {formatTime(selectedDuration)}</span>
-                <span>Max: {MAX_SEGMENT_SECONDS}s</span>
-              </div>
-
-              <div className="mt-4 flex gap-3">
-                <button
-                  onClick={resetCrop}
-                  className="btn-outline flex-1 rounded-lg px-4 py-3 text-sm"
-                >
-                  Reset
-                </button>
-                <button
-                  onClick={analyzeSegment}
-                  className="btn-gold flex-1 rounded-lg px-4 py-3 text-sm"
-                >
-                  Analyze This Segment
-                </button>
-              </div>
-            </div>
-          )}
-
-          {totalNotes > 0 && (
-            <div className="mt-7">
-              <p className="mb-3 text-[10px] font-sans uppercase tracking-[0.15em] text-emerald-500/50">
-                Pitch distribution &middot; {totalNotes} notes
-              </p>
-              {totalNotes < 600 && (
-                <p className="mb-3 text-[11px] leading-relaxed text-emerald-500/60">
-                  For a reliable detection aim for{" "}
-                  <span className="text-emerald-400/80">900–1000+</span> detected tones — record or
-                  select a longer segment.
-                </p>
-              )}
-              <div className="flex h-32 items-end gap-[3px]">
-                {histogram.map((v, i) => (
-                  <div key={i} className="flex flex-1 flex-col items-center gap-1">
-                    <div
-                      className="w-full rounded-t bg-gradient-to-t from-emerald-700 to-emerald-400 transition-all duration-300"
-                      style={{ height: `${(v / maxHist) * 100}%`, minHeight: v > 0 ? 2 : 0 }}
-                    />
-                    <span className="font-mono text-[10px] text-text-muted">{PITCH_NAMES[i]}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </section>
-
-        {matches.length > 0 && (
-          <section className="mt-10">
-            <div className="mb-5 flex items-center justify-between border-b border-emerald-500/10 pb-3">
-              <h2 className="font-serif text-xl font-semibold tracking-tight text-emerald-300">
-                Detected Kignit
-              </h2>
-              <button
-                onClick={backToCrop}
-                className="btn-outline rounded-lg px-3 py-1.5 text-[11px]"
-              >
-                ← Adjust segment
-              </button>
-            </div>
-
-            {pendingEntry ? (
-              <div className="mb-4 rounded-lg border border-emerald-500/25 bg-emerald-500/8 p-4">
-                <p className="mb-2 text-[10px] font-sans uppercase tracking-[0.15em] text-emerald-500/50">
-                  Save to history
-                </p>
-                {pendingEntry.totalNotes === 0 && (
-                  <p className="mb-2 text-[11px] leading-relaxed text-red-400/80">
-                    No notes were detected — this capture was likely too short or silent. Consider
-                    listening longer before saving.
-                  </p>
-                )}
-                <div className="flex flex-col gap-2 sm:flex-row">
-                  <input
-                    type="text"
-                    value={entryName}
-                    onChange={(e) => setEntryName(e.target.value)}
-                    placeholder={
-                      pendingEntry.method === "file" && pendingEntry.fileName
-                        ? pendingEntry.fileName
-                        : "Mezmur name (optional)"
-                    }
-                    className="min-w-0 flex-1 rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-3 py-2.5 text-sm text-text-primary outline-none transition placeholder:text-text-muted/60 focus:border-emerald-500/50"
-                  />
-                  <button
-                    onClick={handleSaveEntry}
-                    className="btn-gold shrink-0 rounded-lg px-5 py-2.5 text-sm"
-                  >
-                    Save
-                  </button>
-                </div>
-                {pendingEntry.totalNotes > 0 && pendingEntry.totalNotes < 600 && (
-                  <p className="mt-2 text-[11px] text-emerald-500/60">
-                    Tip: aim for 900–1000+ detected notes for the most reliable kignit.
-                  </p>
-                )}
-              </div>
-            ) : savedFlash ? (
-              <p className="mb-4 rounded-lg border border-emerald-500/25 bg-emerald-500/8 px-4 py-3 text-center text-xs tracking-wide text-emerald-400">
-                Saved to history ✓
-              </p>
-            ) : null}
-
-            <div className="space-y-3">
-              {matches.map((m, idx) => (
-                <div
-                  key={idx}
-                  className={`manuscript-card manuscript-card-hover rounded-lg p-4 ${
-                    idx === 0 ? "border-emerald-500/40" : ""
-                  }`}
-                >
-                  <div className="flex items-baseline justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                        <span className="font-serif text-lg font-semibold text-text-primary">
-                          {m.kignit.name}
-                        </span>
-                        <span className="font-mono text-sm tracking-wide text-emerald-500">
-                          {m.kignit.amharic}
-                        </span>
-                        <span className="font-sans text-xs text-text-muted">
-                          tonic {PITCH_NAMES[m.tonic]}
-                        </span>
-                      </div>
-                      <p className="mt-1.5 font-sans text-sm leading-relaxed text-text-secondary">
-                        {m.kignit.description}
-                      </p>
-                      <div className="mt-3">
-                        <p className="font-sans text-[10px] uppercase tracking-[0.12em] text-emerald-500/50">
-                          Scale &middot; {scaleIntervals(m.kignit).join("-")} semitones
-                        </p>
-                        <div className="mt-1.5 flex flex-wrap gap-1.5">
-                          {scaleNotes(m.kignit, m.tonic).map((n, i) => (
-                            <span
-                              key={i}
-                              className={`font-mono rounded-md px-2 py-0.5 text-xs ${
-                                i === 0
-                                  ? "bg-emerald-500 text-ink"
-                                  : "border border-emerald-500/25 text-text-secondary"
-                              }`}
-                            >
-                              {n}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <div className="font-serif text-2xl font-bold tracking-tight text-emerald-400">
-                        {(m.score * 100).toFixed(0)}%
-                      </div>
-                      <p className="font-sans text-[10px] uppercase tracking-[0.12em] text-text-muted">
-                        match
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
+        {status !== "cropping" && status !== "loading" && status !== "recording" && (
+          <label className="kignit-btn-outline flex h-14 flex-1 cursor-pointer items-center justify-center gap-2.5 rounded-[28px] px-6 text-[15px]">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            <span>{strings.uploadBtn}</span>
+            <input
+              type="file"
+              accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac,.mp4"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void loadFile(f);
+                e.currentTarget.value = "";
+              }}
+            />
+          </label>
         )}
       </div>
+
+      {/* Speaker playback hint */}
+      {status !== "cropping" && status !== "loading" && status !== "recording" && (
+        <div className="kignit-card mt-4 rounded-[18px] p-4">
+          <p className="font-mono-kignit text-[12px] leading-[1.55] text-[var(--mute)]">
+            {strings.speakerHint}
+          </p>
+        </div>
+      )}
+
+      {/* Error Banner */}
+      {error && (
+        <div
+          className="mt-3.5 rounded-[14px] border px-3.5 py-3"
+          style={{
+            backgroundColor: "var(--danger-bg)",
+            borderColor: "var(--danger-border)",
+          }}
+        >
+          <p className="font-mono-kignit text-[12.5px]" style={{ color: "var(--danger-fg)" }}>
+            {error}
+          </p>
+        </div>
+      )}
+
+      {/* Live Input Card (Recording state) */}
+      {status === "recording" && (
+        <div className="kignit-card mt-4 rounded-[22px] p-4">
+          <div className="mb-2.5 flex items-center justify-between gap-2">
+            <span
+              className="font-mono-kignit text-[10.5px] font-medium uppercase text-[var(--mute)]"
+              style={{ letterSpacing: isAm ? "0.04em" : "0.14em" }}
+            >
+              {strings.liveInputLabel.toUpperCase()}
+            </span>
+            <span
+              className="font-mono-kignit text-xs font-bold"
+              style={{ color: liveFreq > 0 ? "var(--sage)" : "var(--mute)" }}
+            >
+              {liveFreq > 0
+                ? `${freqToNoteName(liveFreq, strings.pitchNames)} · ${liveFreq.toFixed(0)} ${strings.hzUnit}`
+                : strings.noClearPitch}
+            </span>
+          </div>
+
+          <div
+            className="h-2 overflow-hidden rounded-full"
+            style={{ backgroundColor: "var(--track)" }}
+          >
+            <div
+              className="h-full rounded-full transition-[width] duration-75"
+              style={{
+                width: `${Math.min(100, Math.max(0, liveLevel * 400))}%`,
+                backgroundColor: liveFreq > 0 ? "var(--sage)" : "var(--acc)",
+              }}
+            />
+          </div>
+
+          {liveLevel < 0.01 && elapsed > 2 && (
+            <p className="font-mono-kignit mt-2.5 text-[11.5px] leading-relaxed text-[var(--mute)]">
+              {strings.lowMicWarning}
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* File Loading Spinner */}
+      {status === "loading" && (
+        <div className="kignit-card mt-4 flex items-center justify-center gap-3 rounded-[22px] py-7">
+          <span
+            className="h-5 w-5 animate-spin rounded-full border-2 border-t-transparent"
+            style={{ borderColor: "var(--acc)", borderTopColor: "transparent" }}
+          />
+          <span className="font-mono-kignit text-[13.5px] text-[var(--mute)]">
+            {strings.loadingAudio}
+          </span>
+        </div>
+      )}
+
+      {/* Analyzing Progress Card */}
+      {status === "analyzing" && progress > 0 && (
+        <div className="kignit-card mt-4 rounded-[22px] p-4">
+          <div className="mb-2.5 flex items-center justify-between">
+            <span className="font-mono-kignit text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--mute)]">
+              {strings.analyzingSegment.toUpperCase()}
+            </span>
+            <span className="font-mono-kignit text-xs font-bold text-[var(--ink)]">
+              {progress}%
+            </span>
+          </div>
+          <div
+            className="h-2 overflow-hidden rounded-full"
+            style={{ backgroundColor: "var(--track)" }}
+          >
+            <div
+              className="h-full rounded-full transition-all duration-150"
+              style={{ width: `${progress}%`, backgroundColor: "var(--acc)" }}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Waveform Cropper */}
+      {status === "cropping" && (
+        <div className="kignit-card mt-4 rounded-[22px] p-4">
+          <div className="mb-3 flex items-center justify-between gap-2 border-b border-[var(--line)] pb-2.5">
+            <span className="font-mono-kignit truncate text-xs font-medium text-[var(--ink)]">
+              {fileName}
+            </span>
+            <span className="font-mono-kignit shrink-0 text-[11px] text-[var(--mute)]">
+              {strings.totalDurationLabel(formatTime(fileDuration))}
+            </span>
+          </div>
+
+          <div
+            className="relative h-[132px] w-full overflow-hidden rounded-xl border border-[var(--line)]"
+            style={{ backgroundColor: "var(--card2)" }}
+          >
+            <svg viewBox="0 0 280 120" preserveAspectRatio="none" className="h-full w-full">
+              {waveformPeaks.map((peak, i) => {
+                const pct = (i / Math.max(1, waveformPeaks.length)) * 100;
+                const inRange = pct >= segmentStart && pct <= segmentEnd;
+                const barH = Math.max(4, peak * 104);
+                return (
+                  <rect
+                    key={i}
+                    x={i * (280 / waveformPeaks.length)}
+                    y={60 - barH / 2}
+                    width={1.2}
+                    height={barH}
+                    rx={0.6}
+                    fill={inRange ? "var(--acc)" : "var(--dim)"}
+                    fillOpacity={inRange ? 0.9 : 0.35}
+                  />
+                );
+              })}
+              <rect
+                x={(segmentStart / 100) * 280}
+                y={0}
+                width={Math.max(1, ((segmentEnd - segmentStart) / 100) * 280)}
+                height={120}
+                fill="var(--acc)"
+                fillOpacity={0.1}
+              />
+            </svg>
+          </div>
+
+          <div className="mt-4">
+            <RangeSlider
+              min={0}
+              max={100}
+              step={0.1}
+              start={segmentStart}
+              end={segmentEnd}
+              maxSeconds={fileDuration > 0 ? fileDuration : MAX_SEGMENT_SECONDS}
+              onStartChange={handleStartChange}
+              onEndChange={handleEndChange}
+            />
+          </div>
+
+          <div
+            className="mt-3 flex items-center justify-between rounded-xl px-3 py-2 text-xs"
+            style={{ backgroundColor: "var(--card2)" }}
+          >
+            <span className="font-mono-kignit font-medium text-[var(--ink)]">
+              {strings.selectedDurationLabel(formatTime(selectedDuration))}
+            </span>
+            <span className="font-mono-kignit text-[var(--mute)]">
+              {strings.maxDurationLabel(MAX_SEGMENT_SECONDS)}
+            </span>
+          </div>
+
+          <div className="mt-4 flex gap-3">
+            <button
+              type="button"
+              onClick={resetCrop}
+              className="kignit-btn-outline h-12 flex-1 rounded-2xl px-4 text-sm"
+            >
+              {strings.resetBtn}
+            </button>
+            <button
+              type="button"
+              onClick={analyzeSegment}
+              className="kignit-btn-primary h-12 flex-1 rounded-2xl px-4 text-sm"
+            >
+              {strings.analyzeSegmentBtn}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Pitch Distribution Histogram */}
+      {totalNotes > 0 && (
+        <div className="kignit-card mt-4 rounded-[22px] p-4">
+          <p
+            className="font-mono-kignit mb-2.5 text-[10.5px] font-medium uppercase text-[var(--mute)]"
+            style={{ letterSpacing: isAm ? "0.04em" : "0.14em" }}
+          >
+            {strings.pitchDistributionLabel(totalNotes).toUpperCase()}
+          </p>
+
+          {totalNotes < 600 && (
+            <p className="font-mono-kignit mb-3 text-[11.5px] leading-relaxed text-[var(--mute)]">
+              {strings.aimLongerTip}
+            </p>
+          )}
+
+          <div className="flex h-32 items-end gap-1">
+            {histogram.map((v, i) => (
+              <div key={i} className="flex flex-1 flex-col items-center gap-1.5">
+                <div className="flex h-24 w-full items-end">
+                  <div
+                    className="w-full rounded-t transition-all duration-200"
+                    style={{
+                      height: `${(v / maxHist) * 100}%`,
+                      minHeight: v > 0 ? "2px" : "0px",
+                      backgroundColor: v > 0 ? "var(--acc)" : "transparent",
+                    }}
+                  />
+                </div>
+                <span className="font-mono-kignit text-[10px] text-[var(--mute)]">
+                  {strings.pitchNames[i]}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Detection Results */}
+      {matches.length > 0 && (
+        <section className="mt-7">
+          <div className="mb-4 flex items-center justify-between gap-2 border-b border-[var(--line)] pb-3">
+            <h2
+              className="font-display text-2xl font-extrabold text-[var(--ink)]"
+              style={{ letterSpacing: isAm ? "-0.01em" : "-0.03em" }}
+            >
+              {strings.detectedKignitHeading}
+            </h2>
+            {fileName && waveformPeaks.length > 0 && status === "done" && (
+              <button
+                type="button"
+                onClick={backToCrop}
+                className="font-mono-kignit rounded-xl border border-[var(--chip-border)] bg-[var(--card)] px-3 py-1.5 text-[11px] font-medium text-[var(--ink)] transition hover:bg-[var(--card2)]"
+              >
+                {strings.adjustSegmentBtn}
+              </button>
+            )}
+          </div>
+
+          {pendingEntry ? (
+            <div className="kignit-card mb-4 rounded-[20px] p-4">
+              <p
+                className="font-mono-kignit mb-2.5 text-[10.5px] font-medium uppercase text-[var(--mute)]"
+                style={{ letterSpacing: isAm ? "0.04em" : "0.14em" }}
+              >
+                {strings.saveToHistoryLabel.toUpperCase()}
+              </p>
+
+              {pendingEntry.totalNotes === 0 && (
+                <p
+                  className="font-mono-kignit mb-2.5 text-[11.5px] leading-relaxed"
+                  style={{ color: "var(--danger-fg)" }}
+                >
+                  {strings.noNotesWarning}
+                </p>
+              )}
+
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <input
+                  type="text"
+                  value={entryName}
+                  onChange={(e) => setEntryName(e.target.value)}
+                  placeholder={
+                    pendingEntry.method === "file" && pendingEntry.fileName
+                      ? pendingEntry.fileName
+                      : strings.mezmurNameHint
+                  }
+                  className="font-display min-w-0 flex-1 rounded-[14px] border border-[var(--chip-border)] bg-[var(--card2)] px-3.5 py-2.5 text-sm font-medium text-[var(--ink)] outline-none transition placeholder:text-[var(--mute)] focus:border-[var(--acc)]"
+                />
+                <button
+                  type="button"
+                  onClick={handleSaveEntry}
+                  className="kignit-btn-primary h-11 shrink-0 rounded-[14px] px-5 text-sm"
+                >
+                  {strings.saveBtn}
+                </button>
+              </div>
+
+              {pendingEntry.totalNotes > 0 && pendingEntry.totalNotes < 600 && (
+                <p className="font-mono-kignit mt-2 text-[11px] text-[var(--mute)]">
+                  {strings.saveTip}
+                </p>
+              )}
+            </div>
+          ) : savedFlash ? (
+            <div
+              className="mb-4 rounded-[14px] border px-4 py-3 text-center"
+              style={{
+                backgroundColor: "color-mix(in srgb, var(--sage) 14%, transparent)",
+                borderColor: "color-mix(in srgb, var(--sage) 45%, transparent)",
+              }}
+            >
+              <span
+                className="font-mono-kignit text-xs font-bold tracking-wide"
+                style={{ color: "var(--sage)" }}
+              >
+                {strings.savedToHistory}
+              </span>
+            </div>
+          ) : null}
+
+          <div className="space-y-3">
+            {matches.map((m, idx) => (
+              <DetailedMatchCard
+                key={`${m.kignit.name}-${m.tonic}-${idx}`}
+                match={m}
+                isTop={idx === 0}
+              />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

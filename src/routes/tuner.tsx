@@ -1,11 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { yinDetect, PITCH_NAMES } from "@/lib/pitch";
+import { KignitHeader } from "@/components/KignitHeader";
+import { TunerGauge } from "@/components/TunerGauge";
+import { yinDetect } from "@/lib/pitch";
+import { useSettings } from "@/lib/settings";
 
 export const Route = createFileRoute("/tuner")({
   head: () => ({
     meta: [
-      { title: "Tuner — ቅኝት Finder" },
+      { title: "Tuner — Kignit (ቅኝት)" },
       {
         name: "description",
         content: "Chromatic tuner for kirar and begena — tune your instrument.",
@@ -17,19 +20,19 @@ export const Route = createFileRoute("/tuner")({
 
 const A4 = 440;
 
-function freqToNote(freq: number): { note: string; cents: number; octave: number; freq: number } {
+function freqToNoteReading(freq: number, pitchNames: string[]) {
   const midi = 12 * (Math.log(freq / A4) / Math.log(2)) + 69;
   const rounded = Math.round(midi);
   const cents = Math.round((midi - rounded) * 100);
   const idx = ((rounded % 12) + 12) % 12;
   const octave = Math.floor(rounded / 12) - 1;
-  const target = A4 * 2 ** ((rounded - 69) / 12);
-  return { note: PITCH_NAMES[idx], cents, octave, freq: Math.round(target) };
+  return { pitchClass: idx, note: pitchNames[idx], cents, octave };
 }
 
 function TunerPage() {
+  const { strings } = useSettings();
   const [active, setActive] = useState(false);
-  const [note, setNote] = useState("—");
+  const [noteIdx, setNoteIdx] = useState<number | null>(null);
   const [octave, setOctave] = useState(0);
   const [cents, setCents] = useState(0);
   const [freq, setFreq] = useState(0);
@@ -40,10 +43,10 @@ function TunerPage() {
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number | null>(null);
   const smoothCentsRef = useRef(0);
-  const displayedNoteRef = useRef("");
-  const candidateRef = useRef<{ note: string; count: number }>({ note: "", count: 0 });
-
-  useEffect(() => () => cleanup(), []);
+  const displayedIdxRef = useRef<number | null>(null);
+  const candidateRef = useRef<{ idx: number; count: number }>({ idx: -1, count: 0 });
+  const pitchNamesRef = useRef(strings.pitchNames);
+  pitchNamesRef.current = strings.pitchNames;
 
   function cleanup() {
     if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
@@ -54,16 +57,34 @@ function TunerPage() {
     rafRef.current = null;
   }
 
+  useEffect(() => () => cleanup(), []);
+
   async function start() {
     setError(null);
+    let ctx: AudioContext | null = null;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      streamRef.current = stream;
       const AC =
         window.AudioContext ||
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      const ctx = new AC();
+      ctx = new AC();
+      if (ctx.state === "suspended") {
+        await ctx.resume().catch(() => {});
+      }
+
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+        },
+      });
+      streamRef.current = stream;
       ctxRef.current = ctx;
+
+      if (ctx.state === "suspended") {
+        await ctx.resume().catch(() => {});
+      }
+
       const source = ctx.createMediaStreamSource(stream);
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 2048;
@@ -74,38 +95,41 @@ function TunerPage() {
       let targetCents = 0;
 
       const tick = () => {
+        if (!ctxRef.current) return;
         analyser.getFloatTimeDomainData(buf);
-        const detection = yinDetect(buf, ctx.sampleRate, 55, 0.1);
+        const detection = yinDetect(buf, ctx!.sampleRate, 55, 0.1);
 
         if (detection && detection.freq > 50 && detection.freq < 2000) {
-          const result = freqToNote(detection.freq);
+          const result = freqToNoteReading(detection.freq, pitchNamesRef.current);
           targetCents = result.cents;
 
-          if (result.note !== displayedNoteRef.current) {
-            if (candidateRef.current.note === result.note) {
+          if (result.pitchClass !== displayedIdxRef.current) {
+            if (candidateRef.current.idx === result.pitchClass) {
               candidateRef.current.count += 1;
             } else {
-              candidateRef.current = { note: result.note, count: 1 };
+              candidateRef.current = { idx: result.pitchClass, count: 1 };
             }
             if (candidateRef.current.count >= 4) {
-              displayedNoteRef.current = result.note;
-              setNote(result.note);
+              displayedIdxRef.current = result.pitchClass;
+              setNoteIdx(result.pitchClass);
               setOctave(result.octave);
             }
           } else {
-            candidateRef.current = { note: result.note, count: 0 };
+            candidateRef.current = { idx: result.pitchClass, count: 0 };
           }
 
           setCents(result.cents);
           setFreq(Math.round(detection.freq * 10) / 10);
         }
 
-        smoothCentsRef.current += (targetCents - smoothCentsRef.current) * 0.1;
+        smoothCentsRef.current += (targetCents - smoothCentsRef.current) * 0.15;
         setSmoothCents(smoothCentsRef.current);
         rafRef.current = requestAnimationFrame(tick);
       };
       tick();
     } catch (e) {
+      ctx?.close().catch(() => {});
+      cleanup();
       setError(e instanceof Error ? e.message : "Microphone access failed");
     }
   }
@@ -113,172 +137,171 @@ function TunerPage() {
   function stop() {
     cleanup();
     setActive(false);
-    setNote("—");
+    setNoteIdx(null);
+    setOctave(0);
     setCents(0);
+    setSmoothCents(0);
     setFreq(0);
-    displayedNoteRef.current = "";
-    candidateRef.current = { note: "", count: 0 };
+    smoothCentsRef.current = 0;
+    displayedIdxRef.current = null;
+    candidateRef.current = { idx: -1, count: 0 };
   }
 
-  const inTune = Math.abs(cents) <= 3;
-  const clampedCents = Math.max(-50, Math.min(50, smoothCents));
-  const barPct = (clampedCents / 50) * 100;
-  const absPct = Math.abs(barPct);
-
-  const barColor =
-    Math.abs(cents) <= 3
-      ? "bg-emerald-400"
-      : Math.abs(cents) <= 10
-        ? "bg-emerald-500/80"
-        : Math.abs(cents) <= 25
-          ? "bg-emerald-600/60"
-          : "bg-red-600/50";
-
-  const tickMarks = [-50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50];
+  const isAm = strings.isAmharic;
+  const noteName = noteIdx != null ? strings.pitchNames[noteIdx] : "—";
+  const hasNote = active && noteIdx != null;
+  const inTune = hasNote && Math.abs(cents) <= 3;
 
   return (
-    <div className="parchment-bg min-h-screen pb-20 font-sans text-text-primary">
-      <div className="mx-auto max-w-3xl px-5 py-10 sm:py-16">
-        <header className="mb-8 text-center">
-          <div className="mb-4 inline-flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-emerald-500/60">
-            <span className="inline-block h-px w-6 bg-emerald-500/30" />
-            tuner
-            <span className="inline-block h-px w-6 bg-emerald-500/30" />
+    <div
+      className="mx-auto max-w-xl px-5"
+      style={{
+        paddingTop: "calc(20px + env(safe-area-inset-top, 0px))",
+        paddingBottom: "calc(112px + env(safe-area-inset-bottom, 0px))",
+      }}
+    >
+      <KignitHeader
+        eyebrow={strings.tunerEyebrow}
+        titleA={strings.tunerTitleA}
+        titleB={strings.tunerTitleB}
+      />
+
+      {/* Gauge Card */}
+      <div
+        id="kignit-tuner-gauge"
+        className="kignit-card mt-5 flex flex-col items-center rounded-[28px] px-4 pb-5 pt-7"
+      >
+        <TunerGauge
+          active={active}
+          note={noteName}
+          octave={octave}
+          cents={cents}
+          smoothCents={smoothCents}
+        />
+
+        {/* Status Card */}
+        <div
+          className="mt-5 flex w-full items-center justify-between gap-3 rounded-[18px] px-4 py-3.5"
+          style={{ backgroundColor: "var(--card2)" }}
+        >
+          <div className="min-w-0">
+            <div
+              className="font-mono-kignit text-[10.5px] font-medium uppercase"
+              style={{
+                color: hasNote && inTune ? "var(--sage)" : "var(--mute)",
+                letterSpacing: isAm ? "0.04em" : "0.14em",
+              }}
+            >
+              {hasNote ? strings.centsStatusLabel(cents).toUpperCase() : "CENTS"}
+            </div>
+            <div
+              className="kignit-big-num mt-1 text-2xl font-extrabold leading-none"
+              style={{
+                color: hasNote ? (inTune ? "var(--sage)" : "var(--ink)") : "var(--nonote)",
+                letterSpacing: "-0.03em",
+              }}
+            >
+              {hasNote ? `${cents > 0 ? "+" : ""}${cents}¢` : "—"}
+            </div>
           </div>
-          <h1 className="font-serif text-4xl font-bold tracking-tight sm:text-5xl">
-            Chromatic <span className="text-gradient-gold">Tuner</span>
-          </h1>
-        </header>
 
-        <section className="manuscript-card rounded-xl p-5 sm:p-6">
-          {!active ? (
-            <div className="flex flex-col items-center gap-4 py-8">
-              <button
-                onClick={start}
-                className="btn-gold rounded-lg px-8 py-3 text-sm tracking-wide"
-              >
-                Start Tuner
-              </button>
-              {error && (
-                <p className="rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2 text-sm text-red-300">
-                  {error}
-                </p>
-              )}
+          <div className="text-right">
+            <div
+              className="font-mono-kignit text-[10.5px] font-medium uppercase text-[var(--mute)]"
+              style={{ letterSpacing: isAm ? "0.04em" : "0.14em" }}
+            >
+              {strings.freqLabel.toUpperCase()}
             </div>
-          ) : (
-            <div className="flex flex-col items-center gap-5">
-              <div className="flex items-baseline gap-2">
-                <span
-                  className={`font-serif text-7xl font-bold tracking-tight sm:text-8xl transition-colors duration-150 ${
-                    inTune ? "text-emerald-400" : "text-text-primary"
-                  }`}
-                >
-                  {note}
-                </span>
-                {note !== "—" && (
-                  <span className="font-mono text-xl text-text-muted">{octave}</span>
-                )}
-              </div>
-
-              <div className="w-full max-w-sm">
-                <div className="relative flex h-14 items-center">
-                  <span className="absolute -left-1 z-10 text-lg text-emerald-600/60 select-none">
-                    ♭
-                  </span>
-                  <span className="absolute -right-1 z-10 text-lg text-emerald-600/60 select-none">
-                    ♯
-                  </span>
-
-                  <div className="relative mx-5 w-full h-full">
-                    <div className="absolute inset-0 flex items-center">
-                      <div className="relative w-full h-8 rounded-full border border-emerald-700/20 bg-emerald-900/10 overflow-hidden">
-                        <div
-                          className={`absolute top-0 h-full rounded-full transition-all duration-75 ${barColor}`}
-                          style={{
-                            left: barPct < 0 ? `${50 + barPct}%` : "50%",
-                            width: `${absPct}%`,
-                            transform: barPct < 0 ? "translateX(0)" : "translateX(0)",
-                          }}
-                        />
-
-                        <div className="absolute inset-0 flex items-center justify-center">
-                          {tickMarks.map((t) => {
-                            const pos = ((t + 50) / 100) * 100;
-                            const major = t === 0;
-                            return (
-                              <div
-                                key={t}
-                                className="absolute top-0 h-full"
-                                style={{ left: `${pos}%`, transform: "translateX(-50%)" }}
-                              >
-                                <div
-                                  className={`${major ? "w-0.5 h-full bg-emerald-500/40" : "w-px h-1/2 bg-emerald-500/15"}`}
-                                  style={{
-                                    marginTop: major ? "0" : "25%",
-                                  }}
-                                />
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    </div>
-
-                    {note !== "—" && (
-                      <div
-                        className="absolute bottom-0 flex flex-col items-center transition-all duration-75"
-                        style={{
-                          left: `${((clampedCents + 50) / 100) * 100}%`,
-                          transform: "translateX(-50%)",
-                        }}
-                      >
-                        <div
-                          className={`h-4 w-0.5 rounded-full ${inTune ? "bg-emerald-400" : "bg-emerald-500/50"}`}
-                        />
-                        <span
-                          className={`mt-1 font-mono text-xs whitespace-nowrap ${
-                            inTune ? "text-emerald-400 font-bold" : "text-text-muted"
-                          }`}
-                        >
-                          {clampedCents > 0 ? "+" : ""}
-                          {Math.round(clampedCents)}&cent;
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {freq > 0 && (
-                <p className="font-mono text-xs tracking-wide text-text-muted">{freq} Hz</p>
-              )}
-
-              <div className="flex flex-wrap justify-center gap-1">
-                {PITCH_NAMES.map((n, i) => (
-                  <span
-                    key={i}
-                    className={`inline-flex h-7 w-7 items-center justify-center rounded text-[10px] font-mono transition-all duration-100 ${
-                      n === note
-                        ? inTune
-                          ? "bg-emerald-500 text-ink scale-110 shadow-sm shadow-emerald-500/30"
-                          : "border border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
-                        : "text-text-muted"
-                    }`}
-                  >
-                    {n}
-                  </span>
-                ))}
-              </div>
-
-              <button
-                onClick={stop}
-                className="btn-outline rounded-lg px-5 py-2 text-xs tracking-wide"
-              >
-                Stop Tuner
-              </button>
+            <div
+              className="kignit-big-num mt-1 text-2xl font-extrabold leading-none"
+              style={{
+                color: freq > 0 ? "var(--ink)" : "var(--nonote)",
+                letterSpacing: "-0.03em",
+              }}
+            >
+              {freq > 0 ? `${freq.toFixed(1)} ${strings.hzUnit}` : "—"}
             </div>
-          )}
-        </section>
+          </div>
+        </div>
+
+        {/* 12-note Chromatic Strip */}
+        <div className="mt-4 grid w-full grid-cols-12 gap-1">
+          {strings.pitchNames.map((n, idx) => {
+            const isMatched = active && idx === noteIdx;
+            return (
+              <div
+                key={idx}
+                className="font-mono-kignit flex h-7 items-center justify-center rounded-lg text-[10.5px] transition-all"
+                style={{
+                  backgroundColor: isMatched
+                    ? inTune
+                      ? "var(--sage)"
+                      : "var(--acc)"
+                    : "var(--chip)",
+                  color: isMatched ? "var(--on-acc)" : "var(--mute)",
+                  fontWeight: isMatched ? 700 : 500,
+                }}
+              >
+                {n}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {error && (
+        <div
+          className="mt-4 rounded-[14px] border px-3.5 py-3"
+          style={{
+            backgroundColor: "var(--danger-bg)",
+            borderColor: "var(--danger-border)",
+          }}
+        >
+          <p className="font-mono-kignit text-[12.5px]" style={{ color: "var(--danger-fg)" }}>
+            {error}
+          </p>
+        </div>
+      )}
+
+      {/* Start / Stop Pill Button */}
+      <div className="mt-5">
+        {!active ? (
+          <button
+            type="button"
+            id="kignit-tuner-start"
+            onClick={start}
+            className="kignit-btn-primary flex h-14 w-full items-center justify-center gap-2.5 rounded-[28px] px-6 text-[17px]"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <rect x="9" y="2" width="6" height="12" rx="3" />
+              <path d="M5 10a7 7 0 0 0 14 0" />
+              <line x1="12" y1="17" x2="12" y2="21" />
+              <line x1="8" y1="21" x2="16" y2="21" />
+            </svg>
+            <span>{strings.startTunerBtn}</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            id="kignit-tuner-start"
+            onClick={stop}
+            className="kignit-btn-outline flex h-14 w-full items-center justify-center gap-2.5 rounded-[28px] px-6 text-[17px]"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+              <rect x="6" y="6" width="12" height="12" rx="3" />
+            </svg>
+            <span>{strings.stopTunerBtn}</span>
+          </button>
+        )}
       </div>
     </div>
   );

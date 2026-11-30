@@ -1,11 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { KIGNITS, scaleNotes, scaleIntervals, PITCH_NAMES } from "@/lib/pitch";
+import { KignitHeader } from "@/components/KignitHeader";
+import {
+  getLocalizedKignitDescription,
+  getLocalizedKignitName,
+  KIGNITS,
+  scaleIntervals,
+  scaleNotes,
+} from "@/lib/pitch";
+import { useSettings } from "@/lib/settings";
 
 export const Route = createFileRoute("/kignits")({
   head: () => ({
     meta: [
-      { title: "ቅኝቶች — Ethiopian Kignit Reference" },
+      { title: "Kignit Reference (ቅኝቶች) — Kignit" },
       {
         name: "description",
         content:
@@ -17,108 +25,177 @@ export const Route = createFileRoute("/kignits")({
 });
 
 function KignitsPage() {
+  const { strings } = useSettings();
   const [tonic, setTonic] = useState(0);
+  const [pickerOpen, setPickerOpen] = useState(false);
+
+  const isAm = strings.isAmharic;
+  const notes = strings.pitchNames;
 
   return (
-    <div className="parchment-bg min-h-screen pb-20 font-sans text-text-primary">
-      <div className="mx-auto max-w-3xl px-5 py-10 sm:py-16">
-        <header className="mb-12 text-center">
-          <div className="mb-4 inline-flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-emerald-500/60">
-            <span className="inline-block h-px w-6 bg-emerald-500/30" />
-            ቅኝት
-            <span className="inline-block h-px w-6 bg-emerald-500/30" />
-          </div>
-          <h1 className="font-serif text-4xl font-bold tracking-tight sm:text-5xl">
-            ቅኝቶች <span className="text-gradient-gold">Reference</span>
-          </h1>
-          <p className="mt-3 font-sans text-sm text-text-secondary sm:text-base">
-            The six Ethiopian modal scales (ቅኝት / kignit) used in kirar and begena music.
-          </p>
-        </header>
+    <div
+      className="mx-auto max-w-xl px-5"
+      style={{
+        paddingTop: "calc(20px + env(safe-area-inset-top, 0px))",
+        paddingBottom: "calc(112px + env(safe-area-inset-bottom, 0px))",
+      }}
+    >
+      <KignitHeader
+        eyebrow={strings.refEyebrow}
+        titleA={strings.refTitleA}
+        titleB={strings.refTitleB}
+        lead={strings.refLead}
+      />
 
-        <section className="manuscript-card rounded-xl p-5 sm:p-7">
-          <div className="mb-6">
-            <p className="mb-3 text-center font-sans text-[10px] uppercase tracking-[0.15em] text-emerald-500/50">
-              Choose a tonic to see scales
-            </p>
-            <div className="flex flex-wrap justify-center gap-1.5">
-              {PITCH_NAMES.map((name, i) => (
-                <button
-                  key={i}
-                  onClick={() => setTonic(i)}
-                  className={`font-mono rounded-md px-3 py-1.5 text-sm transition-all duration-200 ${
-                    i === tonic
-                      ? "bg-emerald-500 text-ink shadow-sm shadow-emerald-500/30"
-                      : "border border-emerald-500/20 text-text-secondary hover:border-emerald-500/40 hover:text-text-primary"
-                  }`}
-                >
-                  {name}
-                </button>
-              ))}
+      <div className="mt-5">
+        {/* Collapsible Tonic selector */}
+        <button
+          type="button"
+          id="kignit-tonic-card"
+          onClick={() => setPickerOpen((o) => !o)}
+          aria-expanded={pickerOpen}
+          className="kignit-card flex w-full items-center justify-between rounded-[22px] px-[18px] py-3.5 text-left transition hover:bg-[var(--card2)]"
+        >
+          <div>
+            <div
+              className="font-mono-kignit text-[10.5px] font-medium uppercase text-[var(--mute)]"
+              style={{ letterSpacing: isAm ? "0.04em" : "0.14em" }}
+            >
+              {strings.tonicLabel.toUpperCase()}
+            </div>
+            <div
+              className="kignit-big-num mt-1.5 text-[34px] font-extrabold leading-none text-[var(--ink)]"
+              style={{ letterSpacing: isAm ? "-0.01em" : "-0.04em" }}
+            >
+              {notes[tonic]}
             </div>
           </div>
 
-          <ul className="space-y-5">
-            {KIGNITS.map((k) => {
-              const intervals = scaleIntervals(k);
-              const notes = scaleNotes(k, tonic);
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="var(--mute)"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className={`transition-transform duration-200 ${pickerOpen ? "rotate-180" : ""}`}
+          >
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </button>
 
+        {pickerOpen && (
+          <div className="kignit-card mt-2 grid grid-cols-6 gap-1.5 rounded-[22px] p-3">
+            {notes.map((n, idx) => {
+              const selected = idx === tonic;
               return (
-                <li key={k.name} className="manuscript-card manuscript-card-hover rounded-lg p-4">
-                  <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                    <span className="font-serif text-lg font-semibold text-text-primary">
-                      {k.name}
-                    </span>
-                    <span className="font-mono text-sm tracking-wide text-emerald-500">
-                      {k.amharic}
-                    </span>
-                  </div>
-                  <p className="mt-1.5 font-sans text-sm leading-relaxed text-text-secondary">
-                    {k.description}
-                  </p>
-                  <div className="mt-3">
-                    <p className="font-sans text-[10px] uppercase tracking-[0.12em] text-emerald-500/50">
-                      Scale &middot; {intervals.join(" – ")} semitones
-                    </p>
-                    <div className="mt-1.5 flex flex-wrap gap-1.5">
-                      {notes.map((n, i) => (
-                        <span
-                          key={i}
-                          className={`font-mono rounded-md px-2 py-0.5 text-xs ${
-                            i === 0
-                              ? "bg-emerald-500 text-ink"
-                              : "border border-emerald-500/25 text-text-secondary"
-                          }`}
-                        >
-                          {n}
-                        </span>
-                      ))}
-                    </div>
-                    <div className="mt-2.5 flex flex-wrap gap-1">
-                      {PITCH_NAMES.map((n, i) => (
-                        <span
-                          key={i}
-                          className={`inline-flex h-5 w-5 items-center justify-center rounded text-[9px] font-mono ${
-                            k.profile[(i - tonic + 12) % 12] > 0
-                              ? "bg-emerald-500/20 text-text-primary"
-                              : "text-text-muted"
-                          }`}
-                        >
-                          {n}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </li>
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => {
+                    setTonic(idx);
+                    setPickerOpen(false);
+                  }}
+                  className="font-display flex h-12 items-center justify-center rounded-[14px] text-base font-semibold transition active:scale-95"
+                  style={{
+                    backgroundColor: selected ? "var(--acc)" : "var(--chip)",
+                    color: selected ? "var(--on-acc)" : "var(--ink)",
+                    border: selected ? "1px solid var(--acc)" : "1px solid var(--chip-border)",
+                  }}
+                >
+                  {n}
+                </button>
               );
             })}
-          </ul>
+          </div>
+        )}
+      </div>
 
-          <p className="mt-5 text-xs font-sans tracking-wide text-text-muted">
-            Best results with a clear kirar or begena melody, minimal background noise, and 10–30
-            seconds of playback.
-          </p>
-        </section>
+      {/* 6 Kignit Cards */}
+      <ul className="mt-4 space-y-3.5">
+        {KIGNITS.map((k, kIdx) => {
+          const intervals = scaleIntervals(k);
+          const scale = scaleNotes(k, tonic, isAm);
+
+          return (
+            <li
+              key={k.name}
+              id={kIdx === 0 ? "kignit-scale-card-0" : undefined}
+              className="kignit-card rounded-[22px] p-[18px]"
+            >
+              <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                <h2
+                  className="font-display text-xl font-bold text-[var(--ink)]"
+                  style={{ letterSpacing: isAm ? "-0.01em" : "-0.025em" }}
+                >
+                  {getLocalizedKignitName(k, isAm)}
+                </h2>
+                {!isAm && (
+                  <span className="font-mono-kignit text-[13.5px] font-medium text-[var(--acc)]">
+                    {k.amharic}
+                  </span>
+                )}
+              </div>
+
+              <p className="font-mono-kignit mt-2 text-[12.5px] leading-[1.55] text-[var(--mute)]">
+                {getLocalizedKignitDescription(k, isAm)}
+              </p>
+
+              <div className="mt-3.5">
+                <p
+                  className="font-mono-kignit text-[10px] font-medium uppercase text-[var(--mute)]"
+                  style={{ letterSpacing: isAm ? "0.03em" : "0.12em" }}
+                >
+                  {`${strings.scaleWord} · ${intervals.join(" – ")} ${strings.semitonesWord}`.toUpperCase()}
+                </p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {scale.map((n, idx) => (
+                    <span
+                      key={idx}
+                      className="font-mono-kignit rounded-[10px] px-2.5 py-1 text-xs"
+                      style={{
+                        backgroundColor: idx === 0 ? "var(--acc)" : "var(--chip)",
+                        color: idx === 0 ? "var(--on-acc)" : "var(--ink)",
+                        fontWeight: idx === 0 ? 700 : 500,
+                        border: idx === 0 ? "none" : "1px solid var(--chip-border)",
+                      }}
+                    >
+                      {n}
+                    </span>
+                  ))}
+                </div>
+
+                {/* 12-note Chromatic Strip */}
+                <div className="mt-3 grid grid-cols-12 gap-1">
+                  {notes.map((n, idx) => {
+                    const inScale = k.profile[(idx - tonic + 12) % 12] > 0;
+                    return (
+                      <div
+                        key={idx}
+                        className="font-mono-kignit flex h-6 items-center justify-center rounded-md text-[9.5px]"
+                        style={{
+                          backgroundColor: inScale ? "var(--chip-tint)" : "transparent",
+                          color: inScale ? "var(--ink)" : "var(--dim)",
+                          fontWeight: inScale ? 700 : 400,
+                        }}
+                      >
+                        {n}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="kignit-card mt-4 rounded-[18px] p-4">
+        <p className="font-mono-kignit text-xs leading-[1.55] text-[var(--mute)]">
+          {strings.refTip}
+        </p>
       </div>
     </div>
   );
