@@ -189,23 +189,23 @@ export function getAppStrings(isAmharic: boolean): AppStrings {
       : "The six Ethiopian modal scales (kignit) used in kirar and begena music.",
     tonicLabel: isAmharic ? "መነሻ ድምፅ" : "Tonic",
     scaleWord: isAmharic ? "ቅኝት" : "Scale",
-    semitonesWord: isAmharic ? "ግማሽ ቃናዎች" : "semitones",
+    semitonesWord: "semitones",
     refTip: isAmharic
       ? "ከጀርባ ድምፅ ነጻ የሆነ ከ10–30 ሰከንድ ግልጽ የክራር ወይም የበገና ዜማ ሲኖር የተሻለ ውጤት ይሰጣል።"
       : "Best results with a clear kirar or begena melody, minimal background noise, and 10–30 seconds of playback.",
 
     tunerEyebrow: isAmharic ? "መቃኛ" : "Tuner",
-    tunerTitleA: isAmharic ? "ክሮማቲክ" : "Chromatic",
+    tunerTitleA: "Chromatic",
     tunerTitleB: isAmharic ? "መቃኛ" : "Tuner",
     startTunerBtn: isAmharic ? "መቃኛውን ጀምር" : "Start Tuner",
     stopTunerBtn: isAmharic ? "መቃኛውን አቁም" : "Stop Tuner",
     centsStatusLabel: (cents) => {
-      if (Math.abs(cents) <= 3) return isAmharic ? "ሴንት · ትክክል ነው" : "Cents · In tune";
-      if (cents > 0) return isAmharic ? "ሴንት · ከፍ ብሏል" : "Cents · Sharp";
-      return isAmharic ? "ሴንት · ዝቅ ብሏል" : "Cents · Flat";
+      if (Math.abs(cents) <= 3) return isAmharic ? "Cents · ትክክል ነው" : "Cents · In tune";
+      if (cents > 0) return isAmharic ? "Cents · ከፍ ብሏል" : "Cents · Sharp";
+      return isAmharic ? "Cents · ዝቅ ብሏል" : "Cents · Flat";
     },
-    freqLabel: isAmharic ? "ድግግሞሽ" : "Frequency",
-    hzUnit: isAmharic ? "ኸርዝ" : "Hz",
+    freqLabel: "Frequency",
+    hzUnit: "Hz",
 
     historyEyebrow: isAmharic ? "ታሪክ" : "History",
     historyTitleA: isAmharic ? "የቅኝት" : "Detection",
@@ -246,7 +246,7 @@ export function getAppStrings(isAmharic: boolean): AppStrings {
           },
           {
             title: "በጆሮ ይቃኙ",
-            body: "ክሮማቲክ መቃኛው እያንዳንዱ ድምፅ ምን ያህል ከፍ ወይም ዝቅ እንዳለ በሴንት ያሳያል።",
+            body: "Chromatic መቃኛው እያንዳንዱ ድምፅ ምን ያህል ከፍ ወይም ዝቅ እንዳለ በ Cents ያሳያል።",
           },
           {
             title: "ቅኝቶችን ይወቁ",
@@ -291,7 +291,7 @@ export function getAppStrings(isAmharic: boolean): AppStrings {
       ? { name: "ቅኝቶች", desc: "ሁሉንም ቅኝቶች በመነሻ ድምፅ ይመልከቱ" }
       : { name: "Scales", desc: "Browse every kignit by tonic" },
     dockSummaryTuner: isAmharic
-      ? { name: "መቃኛ", desc: "ማንኛውንም ድምፅ በሴንት ይለኩ" }
+      ? { name: "መቃኛ", desc: "ማንኛውንም ድምፅ በ Cents ይለኩ" }
       : { name: "Tuner", desc: "Check any pitch in cents" },
     dockSummaryHistory: isAmharic
       ? { name: "ታሪክ", desc: "ያለፉ ውጤቶችን ይመልከቱ" }
