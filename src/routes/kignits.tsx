@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { KignitHeader } from "@/components/KignitHeader";
+import { CollapsibleTipBanner } from "@/components/KignitNotice";
 import {
   getLocalizedKignitDescription,
   getLocalizedKignitName,
@@ -192,10 +193,25 @@ function KignitsPage() {
         })}
       </ul>
 
-      <div className="kignit-card mt-4 rounded-[18px] p-4">
-        <p className="font-mono-kignit text-xs leading-[1.55] text-[var(--mute)]">
-          {strings.refTip}
-        </p>
+      <div className="mt-4">
+        <CollapsibleTipBanner
+          icon={
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.7.6 1 1.3 1 2.3h6c0-1 .3-1.7 1-2.3A7 7 0 0 0 12 2z" />
+            </svg>
+          }
+          title={strings.refTipTitle}
+          body={strings.refTip}
+        />
       </div>
     </div>
   );

@@ -20,9 +20,11 @@ export interface AppStrings {
   listenBtn: string;
   stopAnalyzeBtn: (seconds: number) => string;
   uploadBtn: string;
+  speakerHintTitle: string;
   speakerHint: string;
   liveInputLabel: string;
   noClearPitch: string;
+  lowMicTitle: string;
   lowMicWarning: string;
   loadingAudio: string;
   analyzingSegment: string;
@@ -32,14 +34,15 @@ export interface AppStrings {
   resetBtn: string;
   analyzeSegmentBtn: string;
   pitchDistributionLabel: (count: number) => string;
+  toneProgressTitle: (count: number) => string;
   aimLongerTip: string;
   detectedKignitHeading: string;
   adjustSegmentBtn: string;
   saveToHistoryLabel: string;
+  noNotesTitle: string;
   noNotesWarning: string;
   mezmurNameHint: string;
   saveBtn: string;
-  saveTip: string;
   savedToHistory: string;
   matchWord: string;
 
@@ -51,6 +54,7 @@ export interface AppStrings {
   tonicLabel: string;
   scaleWord: string;
   semitonesWord: string;
+  refTipTitle: string;
   refTip: string;
 
   // Tuner
@@ -146,14 +150,16 @@ export function getAppStrings(isAmharic: boolean): AppStrings {
         ? `አቁምና ውጤት እይ (${seconds.toFixed(1)}ሰ)`
         : `Stop & Analyze (${seconds.toFixed(1)}s)`,
     uploadBtn: isAmharic ? "ፋይል ምረጥ" : "Upload Audio",
+    speakerHintTitle: isAmharic ? "በሌላ መተግበሪያ እየተጫወተ ነው?" : "Playing from another app?",
     speakerHint: isAmharic
-      ? "መዝሙሩ በሌላ መተግበሪያ እየተጫወተም መለየት ይችላሉ — በዩቲዩብ ወይም በሙዚቃ ማጫወቻ ይክፈቱና «መዝሙር አዳምጥ»ን ይጫኑ፤ ከስፒከሩ የሚወጣውን ድምፅ ያዳምጣል።"
-      : 'You can also detect a mezmur playing in another app — start it on YouTube Music, Apple Music, or Spotify, then press "Listen to Mezmur" and it will listen to what\'s playing from the speaker.',
+      ? "በዩቲዩብ ወይም በሙዚቃ ማጫወቻ ይክፈቱና «መዝሙር አዳምጥ»ን ይጫኑ — ከስፒከሩ የሚሰማውን ያዳምጣል።"
+      : "Start the mezmur on YouTube Music, Apple Music, or Spotify, then press Listen — it captures audio from your speaker.",
     liveInputLabel: isAmharic ? "ቀጥታ ድምፅ" : "Live input",
     noClearPitch: isAmharic ? "… ግልጽ ድምፅ የለም" : "… no clear pitch",
+    lowMicTitle: isAmharic ? "ድምፁ በጣም ዝቅተኛ ነው" : "Mic level is very low",
     lowMicWarning: isAmharic
-      ? "ድምፁ በጣም ደካማ ነው — ማይክሮፎኑ በደንብ እየሰማ አይደለም። ከስፒከር የሚጫወት ከሆነ ድምፁን ከፍ ያድርጉ ወይም መሳሪያውን ያቅርቡ።"
-      : "Mic level is very low — nothing is reaching it. If music is playing from the speaker, try turning the volume up or moving closer.",
+      ? "ከስፒከር የሚጫወት ከሆነ ድምፁን ከፍ ያድርጉ ወይም መሳሪያውን ያቅርቡ።"
+      : "Turn the speaker volume up or move your device a little closer.",
     loadingAudio: isAmharic ? "ፋይሉን በመክፈት ላይ…" : "Loading audio…",
     analyzingSegment: isAmharic ? "ቅኝቱን በመፈለግ ላይ" : "Analyzing segment",
     totalDurationLabel: (formatted) => (isAmharic ? `ጠቅላላ ${formatted}` : `${formatted} total`),
@@ -164,20 +170,26 @@ export function getAppStrings(isAmharic: boolean): AppStrings {
     analyzeSegmentBtn: isAmharic ? "ይህን ክፍል ለይ" : "Analyze This Segment",
     pitchDistributionLabel: (count) =>
       isAmharic ? `የተሰሙ ድምፆች · ${count} ኖታዎች` : `Pitch distribution · ${count} notes`,
+    toneProgressTitle: (count) =>
+      isAmharic
+        ? count >= 600
+          ? `ጥሩ ናሙና · ${count} ኖታ`
+          : `ተጨማሪ ድምፅ ያስፈልጋል · ${count} / 900+`
+        : count >= 600
+          ? `Strong sample · ${count} tones`
+          : `Low sample · ${count} / 900+ tones`,
     aimLongerTip: isAmharic
-      ? "ትክክለኛ ውጤት ለማግኘት ቢያንስ 900–1000+ ድምፆች እንዲሰሙ ረዘም ያለ ክፍል ያዳምጡ ወይም ይምረጡ።"
-      : "For a reliable detection aim for 900–1000+ detected tones — record or select a longer segment.",
+      ? "ለትክክለኛ ውጤት 900–1000+ ድምፆች እንዲሰሙ ረዘም ያለ ክፍል ይምረጡ።"
+      : "Record or select a slightly longer clip for the sharpest match.",
     detectedKignitHeading: isAmharic ? "የተገኘው ቅኝት" : "Detected Kignit",
     adjustSegmentBtn: isAmharic ? "← ክፍሉን አስተካክል" : "← Adjust segment",
     saveToHistoryLabel: isAmharic ? "ወደ ታሪክ አስቀምጥ" : "Save to history",
+    noNotesTitle: isAmharic ? "ምንም ድምፅ አልተሰማም" : "No clear melody heard",
     noNotesWarning: isAmharic
-      ? "ምንም ድምፅ አልተሰማም — ቅረጻው በጣም አጭር ወይም ጸጥ ያለ ሊሆን ይችላል። ረዘም አድርገው እንደገና ይሞክሩ።"
-      : "No notes were detected — this capture was likely too short or silent. Consider listening longer before saving.",
+      ? "ቅረጻው አጭር ወይም ጸጥ ያለ ሊሆን ይችላል። ረዘም አድርገው እንደገና ይሞክሩ።"
+      : "This capture was too short or quiet — try recording a bit longer.",
     mezmurNameHint: isAmharic ? "የመዝሙሩ ስም (አማራጭ)" : "Mezmur name (optional)",
     saveBtn: isAmharic ? "አስቀምጥ" : "Save",
-    saveTip: isAmharic
-      ? "ምክር፦ ለትክክለኛ ውጤት 900–1000+ ድምፆች እስኪሰበሰቡ ያዳምጡ።"
-      : "Tip: aim for 900–1000+ detected notes for the most reliable kignit.",
     savedToHistory: isAmharic ? "በታሪክ ውስጥ ተቀምጧል ✓" : "Saved to history ✓",
     matchWord: isAmharic ? "መመሳሰል" : "match",
 
@@ -190,9 +202,10 @@ export function getAppStrings(isAmharic: boolean): AppStrings {
     tonicLabel: isAmharic ? "መነሻ ድምፅ" : "Tonic",
     scaleWord: isAmharic ? "ቅኝት" : "Scale",
     semitonesWord: "semitones",
+    refTipTitle: isAmharic ? "ለተሻለ የቅኝት መለየት ምክር" : "Tip for accurate detection",
     refTip: isAmharic
-      ? "ከጀርባ ድምፅ ነጻ የሆነ ከ10–30 ሰከንድ ግልጽ የክራር ወይም የበገና ዜማ ሲኖር የተሻለ ውጤት ይሰጣል።"
-      : "Best results with a clear kirar or begena melody, minimal background noise, and 10–30 seconds of playback.",
+      ? "ከጀርባ ድምፅ ነጻ የሆነ 10–30 ሰከንድ ግልጽ የክራር ወይም የበገና ዜማ ይጠቀሙ።"
+      : "Play a clear 10–30s solo kirar or begena phrase in a quiet space.",
 
     tunerEyebrow: isAmharic ? "መቃኛ" : "Tuner",
     tunerTitleA: "Chromatic",

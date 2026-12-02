@@ -1,5 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { KignitHeader } from "@/components/KignitHeader";
+import {
+  CollapsibleTipBanner,
+  KignitNoticeBanner,
+  ToneConfidenceBanner,
+} from "@/components/KignitNotice";
 import { DetailedMatchCard } from "@/components/MatchCard";
 import { NoteRing } from "@/components/NoteRing";
 import { RangeSlider } from "@/components/RangeSlider";
@@ -177,25 +182,53 @@ function DetectorPage() {
 
       {/* Speaker playback hint */}
       {status !== "cropping" && status !== "loading" && status !== "recording" && (
-        <div className="kignit-card mt-4 rounded-[18px] p-4">
-          <p className="font-mono-kignit text-[12px] leading-[1.55] text-[var(--mute)]">
-            {strings.speakerHint}
-          </p>
+        <div className="mt-4">
+          <CollapsibleTipBanner
+            icon={
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.1"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+              </svg>
+            }
+            title={strings.speakerHintTitle}
+            body={strings.speakerHint}
+          />
         </div>
       )}
 
       {/* Error Banner */}
       {error && (
-        <div
-          className="mt-3.5 rounded-[14px] border px-3.5 py-3"
-          style={{
-            backgroundColor: "var(--danger-bg)",
-            borderColor: "var(--danger-border)",
-          }}
-        >
-          <p className="font-mono-kignit text-[12.5px]" style={{ color: "var(--danger-fg)" }}>
-            {error}
-          </p>
+        <div className="mt-3.5">
+          <KignitNoticeBanner
+            tone="warning"
+            icon={
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
+              </svg>
+            }
+            title={error}
+          />
         </div>
       )}
 
@@ -233,9 +266,29 @@ function DetectorPage() {
           </div>
 
           {liveLevel < 0.01 && elapsed > 2 && (
-            <p className="font-mono-kignit mt-2.5 text-[11.5px] leading-relaxed text-[var(--mute)]">
-              {strings.lowMicWarning}
-            </p>
+            <div className="mt-3">
+              <KignitNoticeBanner
+                tone="warning"
+                icon={
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.1"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <line x1="1" y1="1" x2="23" y2="23" />
+                    <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6" />
+                    <path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23" />
+                  </svg>
+                }
+                title={strings.lowMicTitle}
+                body={strings.lowMicWarning}
+              />
+            </div>
           )}
         </div>
       )}
@@ -375,11 +428,13 @@ function DetectorPage() {
             {strings.pitchDistributionLabel(totalNotes).toUpperCase()}
           </p>
 
-          {totalNotes < 600 && (
-            <p className="font-mono-kignit mb-3 text-[11.5px] leading-relaxed text-[var(--mute)]">
-              {strings.aimLongerTip}
-            </p>
-          )}
+          <div className="mb-3">
+            <ToneConfidenceBanner
+              totalNotes={totalNotes}
+              title={strings.toneProgressTitle(totalNotes)}
+              subtitle={strings.aimLongerTip}
+            />
+          </div>
 
           <div className="flex h-32 items-end gap-1">
             {histogram.map((v, i) => (
@@ -434,12 +489,29 @@ function DetectorPage() {
               </p>
 
               {pendingEntry.totalNotes === 0 && (
-                <p
-                  className="font-mono-kignit mb-2.5 text-[11.5px] leading-relaxed"
-                  style={{ color: "var(--danger-fg)" }}
-                >
-                  {strings.noNotesWarning}
-                </p>
+                <div className="mb-2.5">
+                  <KignitNoticeBanner
+                    tone="warning"
+                    icon={
+                      <svg
+                        width="15"
+                        height="15"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.1"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <circle cx="12" cy="12" r="10" />
+                        <line x1="12" y1="8" x2="12" y2="12" />
+                        <line x1="12" y1="16" x2="12.01" y2="16" />
+                      </svg>
+                    }
+                    title={strings.noNotesTitle}
+                    body={strings.noNotesWarning}
+                  />
+                </div>
               )}
 
               <div className="flex flex-col gap-2 sm:flex-row">
@@ -462,12 +534,6 @@ function DetectorPage() {
                   {strings.saveBtn}
                 </button>
               </div>
-
-              {pendingEntry.totalNotes > 0 && pendingEntry.totalNotes < 600 && (
-                <p className="font-mono-kignit mt-2 text-[11px] text-[var(--mute)]">
-                  {strings.saveTip}
-                </p>
-              )}
             </div>
           ) : savedFlash ? (
             <div
