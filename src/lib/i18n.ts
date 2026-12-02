@@ -138,100 +138,100 @@ export function getAppStrings(isAmharic: boolean): AppStrings {
     detectorTitleA: isAmharic ? "ቅኝት" : "Kignit",
     detectorTitleB: isAmharic ? "ፈላጊ" : "Detector",
     detectorLead: isAmharic
-      ? "መዝሙር ያጫውቱ ወይም ይስቀሉ — ከዜማው የኢትዮጵያን ቅኝት (ትዝታ፣ ባቲ፣ አምባሰል፣ አንቺሆዬ) እንለያለን።"
+      ? "መዝሙር ያጫውቱ ወይም ፋይል ይምረጡ — የመዝሙሩን ቅኝት (ትዝታ፣ ባቲ፣ አምባሰል፣ አንቺሆዬ) ከዜማው እንለያለን።"
       : "Play or upload a mezmur — we'll detect the Ethiopian kignit (Tizita, Bati, Ambassel, Anchihoye) from its melody.",
     listenBtn: isAmharic ? "መዝሙር አዳምጥ" : "Listen to Mezmur",
     stopAnalyzeBtn: (seconds) =>
       isAmharic
-        ? `አቁም እና ተንትን (${seconds.toFixed(1)}ሰ)`
+        ? `አቁምና ውጤት እይ (${seconds.toFixed(1)}ሰ)`
         : `Stop & Analyze (${seconds.toFixed(1)}s)`,
-    uploadBtn: isAmharic ? "ድምፅ ስቀል" : "Upload Audio",
+    uploadBtn: isAmharic ? "ፋይል ምረጥ" : "Upload Audio",
     speakerHint: isAmharic
-      ? "መዝሙሩ በሌላ መተግበሪያ ወይም መሳሪያ እየተጫወተ ሳለም ማግኘት ይችላሉ — በዩቲዩብ ወይም በሙዚቃ መተግበሪያ ይጀምሩ፣ ከዚያ «መዝሙር አዳምጥ»ን ይጫኑ፤ ከድምፅ ማጉያው የሚሰማውን ያዳምጣል።"
+      ? "መዝሙሩ በሌላ መተግበሪያ እየተጫወተም መለየት ይችላሉ — በዩቲዩብ ወይም በሙዚቃ ማጫወቻ ይክፈቱና «መዝሙር አዳምጥ»ን ይጫኑ፤ ከስፒከሩ የሚወጣውን ድምፅ ያዳምጣል።"
       : 'You can also detect a mezmur playing in another app — start it on YouTube Music, Apple Music, or Spotify, then press "Listen to Mezmur" and it will listen to what\'s playing from the speaker.',
-    liveInputLabel: isAmharic ? "ቀጥታ ግብዓት" : "Live input",
+    liveInputLabel: isAmharic ? "ቀጥታ ድምፅ" : "Live input",
     noClearPitch: isAmharic ? "… ግልጽ ድምፅ የለም" : "… no clear pitch",
     lowMicWarning: isAmharic
-      ? "የማይክሮፎን ድምፅ በጣም ዝቅተኛ ነው — ምንም እየደረሰ አይደለም። ሙዚቃው ከድምፅ ማጉያ እየተጫወተ ከሆነ ድምፁን ይጨምሩ ወይም መሳሪያውን ያቅርቡ።"
+      ? "ድምፁ በጣም ደካማ ነው — ማይክሮፎኑ በደንብ እየሰማ አይደለም። ከስፒከር የሚጫወት ከሆነ ድምፁን ከፍ ያድርጉ ወይም መሳሪያውን ያቅርቡ።"
       : "Mic level is very low — nothing is reaching it. If music is playing from the speaker, try turning the volume up or moving closer.",
-    loadingAudio: isAmharic ? "ድምፁን በመጫን ላይ…" : "Loading audio…",
-    analyzingSegment: isAmharic ? "ክፍሉን በመተንተን ላይ" : "Analyzing segment",
+    loadingAudio: isAmharic ? "ፋይሉን በመክፈት ላይ…" : "Loading audio…",
+    analyzingSegment: isAmharic ? "ቅኝቱን በመፈለግ ላይ" : "Analyzing segment",
     totalDurationLabel: (formatted) => (isAmharic ? `ጠቅላላ ${formatted}` : `${formatted} total`),
     selectedDurationLabel: (formatted) =>
       isAmharic ? `የተመረጠ: ${formatted}` : `Selected: ${formatted}`,
     maxDurationLabel: (sec) => (isAmharic ? `ከፍተኛ: ${sec} ሰ` : `Max: ${sec}s`),
     resetBtn: isAmharic ? "ዳግም አስጀምር" : "Reset",
-    analyzeSegmentBtn: isAmharic ? "ይህን ክፍል ተንትን" : "Analyze This Segment",
+    analyzeSegmentBtn: isAmharic ? "ይህን ክፍል ለይ" : "Analyze This Segment",
     pitchDistributionLabel: (count) =>
-      isAmharic ? `የድምፅ ስርጭት · ${count} ድምፆች` : `Pitch distribution · ${count} notes`,
+      isAmharic ? `የተሰሙ ድምፆች · ${count} ኖታዎች` : `Pitch distribution · ${count} notes`,
     aimLongerTip: isAmharic
-      ? "ለታማኝ ውጤት ከ900–1000+ የሚደርሱ ድምፆችን ለማግኘት ረዘም ያለ ክፍል ይቅረጹ ወይም ይምረጡ።"
+      ? "ትክክለኛ ውጤት ለማግኘት ቢያንስ 900–1000+ ድምፆች እንዲሰሙ ረዘም ያለ ክፍል ያዳምጡ ወይም ይምረጡ።"
       : "For a reliable detection aim for 900–1000+ detected tones — record or select a longer segment.",
     detectedKignitHeading: isAmharic ? "የተገኘው ቅኝት" : "Detected Kignit",
     adjustSegmentBtn: isAmharic ? "← ክፍሉን አስተካክል" : "← Adjust segment",
-    saveToHistoryLabel: isAmharic ? "በታሪክ ውስጥ አስቀምጥ" : "Save to history",
+    saveToHistoryLabel: isAmharic ? "ወደ ታሪክ አስቀምጥ" : "Save to history",
     noNotesWarning: isAmharic
-      ? "ምንም ድምፅ አልተገኘም — ቅረጻው በጣም አጭር ወይም ጸጥ ያለ ሊሆን ይችላል። ከማስቀመጥዎ በፊት ረዘም አድርገው ያዳምጡ።"
+      ? "ምንም ድምፅ አልተሰማም — ቅረጻው በጣም አጭር ወይም ጸጥ ያለ ሊሆን ይችላል። ረዘም አድርገው እንደገና ይሞክሩ።"
       : "No notes were detected — this capture was likely too short or silent. Consider listening longer before saving.",
-    mezmurNameHint: isAmharic ? "የመዝሙር ስም (አማራጭ)" : "Mezmur name (optional)",
+    mezmurNameHint: isAmharic ? "የመዝሙሩ ስም (አማራጭ)" : "Mezmur name (optional)",
     saveBtn: isAmharic ? "አስቀምጥ" : "Save",
     saveTip: isAmharic
-      ? "ምክር: ለተሻለ የቅኝት ውጤት 900–1000+ ድምፆችን ያግኙ።"
+      ? "ምክር፦ ለትክክለኛ ውጤት 900–1000+ ድምፆች እስኪሰበሰቡ ያዳምጡ።"
       : "Tip: aim for 900–1000+ detected notes for the most reliable kignit.",
-    savedToHistory: isAmharic ? "በታሪክ ተቀምጧል ✓" : "Saved to history ✓",
-    matchWord: isAmharic ? "ተዛማጅ" : "match",
+    savedToHistory: isAmharic ? "በታሪክ ውስጥ ተቀምጧል ✓" : "Saved to history ✓",
+    matchWord: isAmharic ? "መመሳሰል" : "match",
 
     refEyebrow: isAmharic ? "ቅኝት" : "Kignit",
-    refTitleA: isAmharic ? "የቅኝት" : "Kignit",
+    refTitleA: isAmharic ? "የቅኝቶች" : "Kignit",
     refTitleB: isAmharic ? "ማጣቀሻ" : "Reference",
     refLead: isAmharic
       ? "በክራር እና በበገና ሙዚቃ የሚያገለግሉት ስድስቱ የኢትዮጵያ ቅኝቶች።"
       : "The six Ethiopian modal scales (kignit) used in kirar and begena music.",
-    tonicLabel: isAmharic ? "ዋና ድምፅ" : "Tonic",
+    tonicLabel: isAmharic ? "መነሻ ድምፅ" : "Tonic",
     scaleWord: isAmharic ? "ቅኝት" : "Scale",
     semitonesWord: isAmharic ? "ግማሽ ቃናዎች" : "semitones",
     refTip: isAmharic
-      ? "ከ10–30 ሰከንድ ግልጽ የክራር ወይም የበገና ዜማ ጋር አነስተኛ የጀርባ ድምፅ ሲኖር የተሻለ ውጤት ይገኛል።"
+      ? "ከጀርባ ድምፅ ነጻ የሆነ ከ10–30 ሰከንድ ግልጽ የክራር ወይም የበገና ዜማ ሲኖር የተሻለ ውጤት ይሰጣል።"
       : "Best results with a clear kirar or begena melody, minimal background noise, and 10–30 seconds of playback.",
 
     tunerEyebrow: isAmharic ? "መቃኛ" : "Tuner",
     tunerTitleA: isAmharic ? "ክሮማቲክ" : "Chromatic",
     tunerTitleB: isAmharic ? "መቃኛ" : "Tuner",
-    startTunerBtn: isAmharic ? "መቃኛ ጀምር" : "Start Tuner",
-    stopTunerBtn: isAmharic ? "መቃኛ አቁም" : "Stop Tuner",
+    startTunerBtn: isAmharic ? "መቃኛውን ጀምር" : "Start Tuner",
+    stopTunerBtn: isAmharic ? "መቃኛውን አቁም" : "Stop Tuner",
     centsStatusLabel: (cents) => {
-      if (Math.abs(cents) <= 3) return isAmharic ? "ሴንት · ትክክል" : "Cents · In tune";
-      if (cents > 0) return isAmharic ? "ሴንት · ከፍ ያለ" : "Cents · Sharp";
-      return isAmharic ? "ሴንት · ዝቅ ያለ" : "Cents · Flat";
+      if (Math.abs(cents) <= 3) return isAmharic ? "ሴንት · ትክክል ነው" : "Cents · In tune";
+      if (cents > 0) return isAmharic ? "ሴንት · ከፍ ብሏል" : "Cents · Sharp";
+      return isAmharic ? "ሴንት · ዝቅ ብሏል" : "Cents · Flat";
     },
     freqLabel: isAmharic ? "ድግግሞሽ" : "Frequency",
     hzUnit: isAmharic ? "ኸርዝ" : "Hz",
 
     historyEyebrow: isAmharic ? "ታሪክ" : "History",
-    historyTitleA: isAmharic ? "የመለየት" : "Detection",
+    historyTitleA: isAmharic ? "የቅኝት" : "Detection",
     historyTitleB: isAmharic ? "ታሪክ" : "History",
     historyLead: isAmharic
-      ? "ያለፉ የቅኝት ትንተናዎች፣ አዲሱ መጀመሪያ።"
+      ? "ከዚህ ቀደም የለዩዋቸው መዝሙሮች፣ ከአዲሱ ወደ አሮጌው።"
       : "Past kignit analyses, ordered newest first.",
     entryCountLabel: (count) =>
       isAmharic ? `${count} መዝገቦች` : `${count} ${count === 1 ? "entry" : "entries"}`,
-    clearAllBtn: isAmharic ? "ሁሉንም አጽዳ" : "Clear all",
-    noHistoryTitle: isAmharic ? "እስካሁን ምንም ትንተና የለም።" : "No analyses yet.",
+    clearAllBtn: isAmharic ? "ሁሉንም አጥፋ" : "Clear all",
+    noHistoryTitle: isAmharic ? "እስካሁን የተቀመጠ ውጤት የለም።" : "No analyses yet.",
     noHistorySub: isAmharic
-      ? "መጀመሪያ ቅኝት ይለዩ — ውጤቶች እዚህ በራስ-ሰር ይታያሉ።"
+      ? "መጀመሪያ አንድ መዝሙር ያዳምጡ — ያስቀመጡት ውጤት እዚህ ይታያል።"
       : "Detect a kignit first — results appear here automatically.",
-    goToDetectorBtn: isAmharic ? "ወደ ፈላጊ ሂድ" : "Go to Detector",
+    goToDetectorBtn: isAmharic ? "ወደ ቅኝት ፈላጊ" : "Go to Detector",
     methodLabel: isAmharic ? "ዘዴ" : "Method",
     micMethod: isAmharic ? "ማይክሮፎን" : "Microphone",
-    fileMethod: isAmharic ? "የተጫነ ፋይል" : "File upload",
+    fileMethod: isAmharic ? "ከፋይል" : "File upload",
     durationLabel: isAmharic ? "ርዝመት" : "Duration",
     nameLabel: isAmharic ? "ስም" : "Name",
     fileLabel: isAmharic ? "ፋይል" : "File",
-    notesDetectedLabel: isAmharic ? "የተገኙ ድምፆች" : "Notes detected",
+    notesDetectedLabel: isAmharic ? "የተሰሙ ድምፆች" : "Notes detected",
     deleteBtn: isAmharic ? "ሰርዝ" : "Delete",
 
     appearanceLabel: isAmharic ? "ገጽታ" : "Appearance",
-    lightModeLabel: isAmharic ? "ብርሃን" : "Light",
+    lightModeLabel: isAmharic ? "ብሩህ" : "Light",
     darkModeLabel: isAmharic ? "ጨለማ" : "Dark",
     backLabel: isAmharic ? "ተመለስ" : "Back",
 
@@ -242,7 +242,7 @@ export function getAppStrings(isAmharic: boolean): AppStrings {
       ? [
           {
             title: "ቅኝቱን ያዳምጡ",
-            body: "መዝሙር ያጫውቱ ወይም ይስቀሉ፤ ትዝታ፣ ባቲ፣ አምባሰል ወይም አንቺሆዬ መሆኑን እንለያለን።",
+            body: "መዝሙር ያጫውቱ ወይም ከፋይል ይምረጡ፤ ትዝታ፣ ባቲ፣ አምባሰል ወይም አንቺሆዬ መሆኑን ወዲያው እንለያለን።",
           },
           {
             title: "በጆሮ ይቃኙ",
@@ -250,11 +250,11 @@ export function getAppStrings(isAmharic: boolean): AppStrings {
           },
           {
             title: "ቅኝቶችን ይወቁ",
-            body: "ዋና ድምፅ ይምረጡ፤ የእያንዳንዱን ቅኝት ድምፆች በአንድ ንክኪ ይመልከቱ።",
+            body: "መነሻ ድምፅ ይምረጡ፤ የእያንዳንዱን ቅኝት ኖታዎች በአንድ ንክኪ ይመልከቱ።",
           },
           {
             title: "ገጽታዎን ይምረጡ",
-            body: "ብርሃናማ ብራና ወይም ጨለማ ገጽታ ይምረጡ። በማንኛውም ጊዜ መቀየር ይችላሉ።",
+            body: "ብሩህ የብራና ገጽታ ወይም ጨለማ ገጽታ ይምረጡ። በኋላም መቀየር ይችላሉ።",
           },
         ]
       : [
@@ -288,29 +288,29 @@ export function getAppStrings(isAmharic: boolean): AppStrings {
       ? { name: "ፈላጊ", desc: "የመዝሙሩን ቅኝት ይለዩ" }
       : { name: "Detector", desc: "Find the kignit of a mezmur" },
     dockSummaryScales: isAmharic
-      ? { name: "ቅኝቶች", desc: "ሁሉንም ቅኝቶች በዋና ድምፅ ይመልከቱ" }
+      ? { name: "ቅኝቶች", desc: "ሁሉንም ቅኝቶች በመነሻ ድምፅ ይመልከቱ" }
       : { name: "Scales", desc: "Browse every kignit by tonic" },
     dockSummaryTuner: isAmharic
       ? { name: "መቃኛ", desc: "ማንኛውንም ድምፅ በሴንት ይለኩ" }
       : { name: "Tuner", desc: "Check any pitch in cents" },
     dockSummaryHistory: isAmharic
-      ? { name: "ታሪክ", desc: "ያለፉ ውጤቶችን ይከልሱ" }
+      ? { name: "ታሪክ", desc: "ያለፉ ውጤቶችን ይመልከቱ" }
       : { name: "History", desc: "Revisit past detections" },
     coachDetRingTitle: isAmharic ? "ቅኝቱን ይመልከቱ" : "See the scale",
     coachDetRingBody: isAmharic
-      ? "ቀለበቱ የተገኘውን ቅኝት አምስት ድምፆች ያበራል።"
+      ? "ቀለበቱ የተገኘውን ቅኝት አምስት ኖታዎች ያሳያል።"
       : "The ring lights the five notes of the detected kignit.",
     coachDetActionTitle: isAmharic ? "መዝሙር ይለዩ" : "Detect a mezmur",
     coachDetActionBody: isAmharic
-      ? "በማይክሮፎን ያዳምጡ ወይም የድምፅ ፋይል ይስቀሉ።"
+      ? "በማይክሮፎን ያዳምጡ ወይም የድምፅ ፋይል ይምረጡ።"
       : "Listen through the microphone, or upload an audio file.",
-    coachRefTonicTitle: isAmharic ? "ዋና ድምፅ ይምረጡ" : "Pick a tonic",
+    coachRefTonicTitle: isAmharic ? "መነሻ ድምፅ ይምረጡ" : "Pick a tonic",
     coachRefTonicBody: isAmharic
       ? "ዝርዝሩን ከፍተው መነሻ ድምፅ ይምረጡ።"
       : "Open the dropdown and choose the starting note.",
     coachRefScaleTitle: isAmharic ? "ቅኝቱን ያንብቡ" : "Read the scale",
     coachRefScaleBody: isAmharic
-      ? "ክብ ምልክቶቹ ድምፆቹን፣ መስመሩ ደግሞ በመካከላቸው ያሉትን ርቀቶች ያሳያሉ።"
+      ? "ሳጥኖቹ የቅኝቱን ኖታዎች፣ ከስር ያለው መስመር ደግሞ በ12ቱ ድምፆች ውስጥ ያላቸውን ቦታ ያሳያል።"
       : "The pills show the notes; the strip shows the steps between them.",
     coachTunGaugeTitle: isAmharic ? "ጠቋሚውን ያንብቡ" : "Read the needle",
     coachTunGaugeBody: isAmharic
@@ -324,7 +324,7 @@ export function getAppStrings(isAmharic: boolean): AppStrings {
     coachHisRowBody: isAmharic
       ? "ማንኛውንም መዝገብ ነክተው ሙሉ የቅኝት ዝርዝሩን ይመልከቱ።"
       : "Tap any entry to see its full list of matching scales.",
-    coachHisClearTitle: isAmharic ? "ሁሉንም ያጽዱ" : "Clear everything",
+    coachHisClearTitle: isAmharic ? "ሁሉንም ያጥፉ" : "Clear everything",
     coachHisClearBody: isAmharic
       ? "የተቀመጡ ውጤቶችን በአንድ ጊዜ ያስወግዱ።"
       : "Remove all saved detections at once.",
