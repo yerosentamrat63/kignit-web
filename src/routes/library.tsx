@@ -95,6 +95,17 @@ function LibraryPage() {
   const [draftZemari, setDraftZemari] = useState<string | null>(lib.filterZemari);
   const [draftWithStrings, setDraftWithStrings] = useState(lib.onlyWithStrings);
 
+  const filterPreviewCount = useMemo(
+    () =>
+      lib.allSongs.filter((s) => {
+        if (draftKignit && s.kignit !== draftKignit) return false;
+        if (draftZemari && s.zemari !== draftZemari) return false;
+        if (draftWithStrings && !s.hasStrings) return false;
+        return true;
+      }).length,
+    [lib.allSongs, draftKignit, draftZemari, draftWithStrings],
+  );
+
   function openFilterModal() {
     setDraftKignit(lib.filterKignit);
     setDraftZemari(lib.filterZemari);
@@ -504,7 +515,7 @@ function LibraryPage() {
               }}
               className="kignit-btn-primary mt-5 h-12 w-full rounded-3xl text-sm"
             >
-              {strings.doneBtn}
+              {strings.showHymnsBtn(filterPreviewCount)}
             </button>
           </div>
         </div>
@@ -1015,6 +1026,16 @@ function SetlistDetailModalBody({
         {strings.retuneCountLabel(countRetunesForSongs(songs))}
       </p>
 
+      {songs.length > 0 && (
+        <button
+          type="button"
+          onClick={() => onTuneForSong(songs[0])}
+          className="kignit-btn-primary mt-3.5 h-11 w-full rounded-3xl text-xs"
+        >
+          ▶ {strings.startPracticeBtn}
+        </button>
+      )}
+
       <div className="mt-4 space-y-4">
         {groups.map((grp) => {
           const meta = kignitMetaOf(grp.kignit);
@@ -1033,27 +1054,60 @@ function SetlistDetailModalBody({
                   {strings.tuneShortBtn}
                 </button>
               </div>
-              {grp.songs.map((song) => (
-                <div
-                  key={song.id}
-                  className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--line)] bg-[var(--card2)] px-3.5 py-2.5"
-                >
-                  <button
-                    type="button"
-                    onClick={() => onOpenSong(song.id)}
-                    className="min-w-0 flex-1 text-left font-display text-sm font-bold text-[var(--ink)]"
+              {grp.songs.map((song, localIdx) => {
+                const flatIdx = grp.startIndex + localIdx;
+                return (
+                  <div
+                    key={`${song.id}-${flatIdx}`}
+                    className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--line)] bg-[var(--card2)] px-3.5 py-2.5"
                   >
-                    <span className="block truncate">{song.title}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => lib.removeSongFromSetlist(setlist.id, song.id)}
-                    className="font-mono-kignit text-xs text-[var(--mute)]"
-                  >
-                    ✕
-                  </button>
-                </div>
-              ))}
+                    <button
+                      type="button"
+                      onClick={() => onOpenSong(song.id)}
+                      className="min-w-0 flex-1 text-left font-display text-sm font-bold text-[var(--ink)]"
+                    >
+                      <span className="block truncate">{song.title}</span>
+                    </button>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        disabled={flatIdx === 0}
+                        onClick={() => {
+                          if (flatIdx === 0) return;
+                          const next = [...setlist.songIds];
+                          [next[flatIdx - 1], next[flatIdx]] = [next[flatIdx], next[flatIdx - 1]];
+                          lib.reorderSetlist(setlist.id, next);
+                        }}
+                        aria-label="Move up"
+                        className="font-mono-kignit rounded-lg px-1.5 py-1 text-xs text-[var(--mute)] hover:text-[var(--ink)] disabled:opacity-30"
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        disabled={flatIdx >= setlist.songIds.length - 1}
+                        onClick={() => {
+                          if (flatIdx >= setlist.songIds.length - 1) return;
+                          const next = [...setlist.songIds];
+                          [next[flatIdx], next[flatIdx + 1]] = [next[flatIdx + 1], next[flatIdx]];
+                          lib.reorderSetlist(setlist.id, next);
+                        }}
+                        aria-label="Move down"
+                        className="font-mono-kignit rounded-lg px-1.5 py-1 text-xs text-[var(--mute)] hover:text-[var(--ink)] disabled:opacity-30"
+                      >
+                        ↓
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => lib.removeSongFromSetlist(setlist.id, song.id)}
+                        className="font-mono-kignit px-1.5 py-1 text-xs text-[var(--mute)] hover:text-[var(--ink)]"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           );
         })}

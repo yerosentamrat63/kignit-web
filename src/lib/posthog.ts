@@ -5,8 +5,7 @@ const POSTHOG_KEY =
   "phc_AcadATARGcckCcgRsgsdqberiSAZ3YoZqUMRu3TgsGLz";
 
 const POSTHOG_HOST =
-  (import.meta.env.VITE_POSTHOG_HOST as string | undefined) ||
-  "https://us.i.posthog.com";
+  (import.meta.env.VITE_POSTHOG_HOST as string | undefined) || "https://us.i.posthog.com";
 
 let isInitialized = false;
 
@@ -30,17 +29,13 @@ export function initPostHog(): void {
 
 export function capturePageView(pathname: string, search = ""): void {
   if (typeof window === "undefined" || !isInitialized) return;
-  const currentUrl =
-    window.location.origin + pathname + (search ? `?${search}` : "");
+  const currentUrl = window.location.origin + pathname + (search ? `?${search}` : "");
   posthog.capture("$pageview", {
     $current_url: currentUrl,
   });
 }
 
-export function trackEvent(
-  eventName: string,
-  properties?: Record<string, unknown>,
-): void {
+export function trackEvent(eventName: string, properties?: Record<string, unknown>): void {
   if (typeof window === "undefined" || !isInitialized) return;
   posthog.capture(eventName, properties);
 }

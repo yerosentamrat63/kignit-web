@@ -151,6 +151,7 @@ export interface AppStrings {
   stringsOverTimeLabel: string;
   orderingTraditional: string;
   orderingAscending: string;
+  checkByEarLabel: string;
   extractWarningBanner: string;
   saveToLibraryBtn: string;
   savedToLibraryBtn: string;
@@ -405,6 +406,7 @@ export function getAppStrings(isAmharic: boolean): AppStrings {
     stringsOverTimeLabel: isAmharic ? "ክሮች በጊዜ ሂደት" : "Strings over time",
     orderingTraditional: isAmharic ? "የበገና ቅደም ተከተል" : "Begena (2-3-1-5-4)",
     orderingAscending: isAmharic ? "1–5 (ደረጃ)" : "Scale (1–5)",
+    checkByEarLabel: isAmharic ? "በጆሮ ያረጋግጡ" : "Check by ear",
     extractWarningBanner: isAmharic
       ? "የድምፅ ማውጣት ግምታዊ ስለሆነ፣ የተቆራረጡ መስመሮችን በጆሮ ያረጋግጡ።"
       : "Audio extraction is an estimate — verify dashed lines by ear.",

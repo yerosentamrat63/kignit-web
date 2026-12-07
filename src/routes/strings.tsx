@@ -288,10 +288,36 @@ function StringExtractPage() {
                 <span className="text-[var(--acc)]">{strings.extractResultTitleB}</span>
               </h1>
               <p className="font-mono-kignit mt-1 text-xs text-[var(--mute)]">
-                {strings.pitchNames[result.kignitMatch.tonic]} ·{" "}
-                {getLocalizedKignitName(result.kignitMatch.kignit, isAm)} ·{" "}
-                {strings.confidenceLabel(result.overallConfidence)}
+                {segment.fileName} · {segment.rangeLabel}
               </p>
+            </div>
+          </div>
+
+          {/* Kignit + Confidence Meter Card */}
+          <div className="kignit-card rounded-[20px] p-4">
+            <div className="flex items-center justify-between gap-3">
+              <span className="font-display text-lg font-extrabold text-[var(--ink)]">
+                {strings.pitchNames[result.kignitMatch.tonic]} ·{" "}
+                {getLocalizedKignitName(result.kignitMatch.kignit, isAm)}
+              </span>
+              <span
+                className="font-mono-kignit shrink-0 rounded-xl px-2.5 py-1 text-[11.5px] font-bold"
+                style={{
+                  backgroundColor: "color-mix(in srgb, var(--sage) 16%, transparent)",
+                  color: "var(--sage)",
+                }}
+              >
+                {strings.confidenceLabel(result.overallConfidence)}
+              </span>
+            </div>
+            <div className="mt-2.5 h-[7px] overflow-hidden rounded-full bg-[var(--track)]">
+              <div
+                className="h-full rounded-full"
+                style={{
+                  width: `${Math.max(0, Math.min(100, result.overallConfidence))}%`,
+                  backgroundColor: "var(--sage)",
+                }}
+              />
             </div>
           </div>
 
@@ -398,18 +424,25 @@ function StringExtractPage() {
                 {result.lines.map((line, lIdx) => (
                   <div
                     key={lIdx}
-                    className={`flex flex-wrap gap-1.5 rounded-xl p-1.5 ${
+                    className={`rounded-xl p-1.5 ${
                       line.isUncertain ? "border border-dashed border-[var(--dash)]" : ""
                     }`}
                   >
-                    {line.chunks.map((chunk, cIdx) => (
-                      <span
-                        key={cIdx}
-                        className="font-mono-kignit rounded-[10px] border border-[var(--chip-border)] bg-[var(--chip)] px-2.5 py-1 text-base font-bold tracking-[0.14em] text-[var(--ink)]"
-                      >
-                        {chunk}
-                      </span>
-                    ))}
+                    <div className="flex flex-wrap gap-1.5">
+                      {line.chunks.map((chunk, cIdx) => (
+                        <span
+                          key={cIdx}
+                          className="font-mono-kignit rounded-[10px] border border-[var(--chip-border)] bg-[var(--chip)] px-2.5 py-1 text-base font-bold tracking-[0.14em] text-[var(--ink)]"
+                        >
+                          {chunk}
+                        </span>
+                      ))}
+                    </div>
+                    {line.isUncertain && (
+                      <p className="font-mono-kignit mt-1 text-[10.5px] text-[var(--dim)]">
+                        {strings.checkByEarLabel}
+                      </p>
+                    )}
                   </div>
                 ))}
               </div>

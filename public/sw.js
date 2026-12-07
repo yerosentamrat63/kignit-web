@@ -1,5 +1,5 @@
-const CACHE = "kignit-v2";
-const PRECACHE = ["/", "/kignits", "/tuner", "/history", "/manifest.webmanifest"];
+const CACHE = "kignit-v3";
+const PRECACHE = ["/", "/library", "/kignits", "/tuner", "/history", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
