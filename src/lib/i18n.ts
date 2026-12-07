@@ -9,6 +9,7 @@ export interface AppStrings {
   brand: string;
   langLabel: string;
   navDetector: string;
+  navLibrary: string;
   navScales: string;
   navTuner: string;
   navHistory: string;
@@ -22,6 +23,8 @@ export interface AppStrings {
   uploadBtn: string;
   speakerHintTitle: string;
   speakerHint: string;
+  uploadAccuracyTipTitle: string;
+  uploadAccuracyTipBody: string;
   liveInputLabel: string;
   noClearPitch: string;
   lowMicTitle: string;
@@ -53,7 +56,6 @@ export interface AppStrings {
   refLead: string;
   tonicLabel: string;
   scaleWord: string;
-  semitonesWord: string;
   refTipTitle: string;
   refTip: string;
 
@@ -66,6 +68,12 @@ export interface AppStrings {
   centsStatusLabel: (cents: number) => string;
   freqLabel: string;
   hzUnit: string;
+  tuneBegenaTitleA: string;
+  tuneBegenaTitleB: string;
+  tuningForLabel: string;
+  stringsHeading: string;
+  stringLabel: (n: number) => string;
+  chromaticModeLabel: string;
 
   // History
   historyEyebrow: string;
@@ -85,6 +93,69 @@ export interface AppStrings {
   fileLabel: string;
   notesDetectedLabel: string;
   deleteBtn: string;
+
+  // Library & Setlists
+  libraryEyebrow: string;
+  libraryTitleA: string;
+  libraryTitleB: string;
+  searchHymnsHint: string;
+  filterAll: string;
+  filterWithStrings: string;
+  hymnCountLabel: (count: number) => string;
+  sortLabel: (mode: string) => string;
+  noMatchingHymns: string;
+  resetFiltersBtn: string;
+  filtersTitle: string;
+  filterReset: string;
+  filterKignitHeading: string;
+  filterSingerHeading: string;
+  showHymnsBtn: (count: number) => string;
+  tuneForSongBtn: string;
+  stringNumbersHeading: string;
+  lyricsHeading: string;
+  noStringTabNote: string;
+  pageShort: (page: number) => string;
+  addToSetlistTitle: string;
+  newSetlistBtn: string;
+  newSetlistPrompt: string;
+  newSetlistHint: string;
+  createBtn: string;
+  cancelBtn: string;
+  doneBtn: string;
+  myHymnsTitleA: string;
+  myHymnsTitleB: string;
+  setlistsTab: string;
+  savedTab: string;
+  noSetlistsYet: string;
+  noSetlistsSub: string;
+  noSavedYet: string;
+  noSavedSub: string;
+  retuneCountLabel: (retunes: number) => string;
+  startPracticeBtn: string;
+  tuneFirstLabel: string;
+  retuneHereLabel: string;
+  tuneShortBtn: string;
+  deleteSetlistTitle: string;
+
+  // Begena String Extractor
+  extractStringsBtn: string;
+  extractEyebrow: string;
+  extractProgressTitleA: string;
+  extractProgressTitleB: string;
+  stepSeparateBegena: string;
+  stepDetectPitches: string;
+  stepBuildNumbers: string;
+  extractResultTitleA: string;
+  extractResultTitleB: string;
+  confidenceLabel: (pct: number) => string;
+  stringsOverTimeLabel: string;
+  orderingTraditional: string;
+  orderingAscending: string;
+  extractWarningBanner: string;
+  saveToLibraryBtn: string;
+  savedToLibraryBtn: string;
+  copyStringsBtn: string;
+  copiedStringsNotice: string;
 
   // Language & Appearance
   appearanceLabel: string;
@@ -106,6 +177,7 @@ export interface AppStrings {
   coachLangTitle: string;
   coachLangBody: string;
   dockSummaryDetector: { name: string; desc: string };
+  dockSummaryLibrary: { name: string; desc: string };
   dockSummaryScales: { name: string; desc: string };
   dockSummaryTuner: { name: string; desc: string };
   dockSummaryHistory: { name: string; desc: string };
@@ -113,6 +185,10 @@ export interface AppStrings {
   coachDetRingBody: string;
   coachDetActionTitle: string;
   coachDetActionBody: string;
+  coachLibSearchTitle: string;
+  coachLibSearchBody: string;
+  coachLibSetlistsTitle: string;
+  coachLibSetlistsBody: string;
   coachRefTonicTitle: string;
   coachRefTonicBody: string;
   coachRefScaleTitle: string;
@@ -135,6 +211,7 @@ export function getAppStrings(isAmharic: boolean): AppStrings {
     brand: isAmharic ? "ቅኝት" : "Kignit",
     langLabel: isAmharic ? "ቋንቋ" : "Language",
     navDetector: isAmharic ? "ፈላጊ" : "Detector",
+    navLibrary: isAmharic ? "መዝሙር" : "Library",
     navScales: isAmharic ? "ቅኝቶች" : "Scales",
     navTuner: isAmharic ? "መቃኛ" : "Tuner",
     navHistory: isAmharic ? "ታሪክ" : "History",
@@ -154,6 +231,10 @@ export function getAppStrings(isAmharic: boolean): AppStrings {
     speakerHint: isAmharic
       ? "በዩቲዩብ ወይም በሙዚቃ ማጫወቻ ይክፈቱና «መዝሙር አዳምጥ»ን ይጫኑ — ከስፒከሩ የሚሰማውን ያዳምጣል።"
       : "Start the mezmur on YouTube Music, Apple Music, or Spotify, then press Listen — it captures audio from your speaker.",
+    uploadAccuracyTipTitle: isAmharic ? "ለበለጠ ትክክለኛ ውጤት" : "Want better accuracy?",
+    uploadAccuracyTipBody: isAmharic
+      ? "መዝሙሩን ከጀርባ (በYouTube Music ወይም በሙዚቃ ማጫወቻ) ከፍተው «መዝሙር አዳምጥ»ን ይጠቀሙ — በቀጥታ ማዳመጥ ከፋይል ይልቅ ቅኝቱን በበለጠ ትክክለኛነት ይለያል።"
+      : 'Play the mezmur in a background music app and use "Listen to Mezmur" — live speaker listening gives higher accuracy than file upload.',
     liveInputLabel: isAmharic ? "ቀጥታ ድምፅ" : "Live input",
     noClearPitch: isAmharic ? "… ግልጽ ድምፅ የለም" : "… no clear pitch",
     lowMicTitle: isAmharic ? "ድምፁ በጣም ዝቅተኛ ነው" : "Mic level is very low",
@@ -201,7 +282,6 @@ export function getAppStrings(isAmharic: boolean): AppStrings {
       : "The six Ethiopian modal scales (kignit) used in kirar and begena music.",
     tonicLabel: isAmharic ? "መነሻ ድምፅ" : "Tonic",
     scaleWord: isAmharic ? "ቅኝት" : "Scale",
-    semitonesWord: "semitones",
     refTipTitle: isAmharic ? "ለተሻለ የቅኝት መለየት ምክር" : "Tip for accurate detection",
     refTip: isAmharic
       ? "ከጀርባ ድምፅ ነጻ የሆነ 10–30 ሰከንድ ግልጽ የክራር ወይም የበገና ዜማ ይጠቀሙ።"
@@ -219,6 +299,12 @@ export function getAppStrings(isAmharic: boolean): AppStrings {
     },
     freqLabel: "Frequency",
     hzUnit: "Hz",
+    tuneBegenaTitleA: isAmharic ? "በገናን" : "Tune",
+    tuneBegenaTitleB: isAmharic ? "ቃኝ" : "Begena",
+    tuningForLabel: isAmharic ? "የሚቃኝበት መዝሙር" : "TUNING FOR",
+    stringsHeading: isAmharic ? "ክሮች" : "STRINGS",
+    stringLabel: (n) => (isAmharic ? `ክር ${n}` : `String ${n}`),
+    chromaticModeLabel: isAmharic ? "Chromatic መቃኛ" : "Chromatic mode",
 
     historyEyebrow: isAmharic ? "ታሪክ" : "History",
     historyTitleA: isAmharic ? "የቅኝት" : "Detection",
@@ -242,6 +328,90 @@ export function getAppStrings(isAmharic: boolean): AppStrings {
     fileLabel: isAmharic ? "ፋይል" : "File",
     notesDetectedLabel: isAmharic ? "የተሰሙ ድምፆች" : "Notes detected",
     deleteBtn: isAmharic ? "ሰርዝ" : "Delete",
+
+    // Begena Library
+    libraryEyebrow: isAmharic ? "መዝሙር" : "Mezmur",
+    libraryTitleA: isAmharic ? "የበገና" : "Begena",
+    libraryTitleB: isAmharic ? "መዝሙሮች" : "Library",
+    searchHymnsHint: isAmharic ? "መዝሙር፣ ዘማሪ ወይም ቃላት ይፈልጉ…" : "Search title, zemari or lyrics…",
+    filterAll: isAmharic ? "ሁሉም" : "All",
+    filterWithStrings: isAmharic ? "ክር ቁጥር ያላቸው" : "With Strings",
+    hymnCountLabel: (count) =>
+      isAmharic ? `${count} መዝሙሮች` : `${count} ${count === 1 ? "hymn" : "hymns"}`,
+    sortLabel: (mode) =>
+      mode === "withStringsFirst"
+        ? isAmharic
+          ? "ቅድሚያ ቁጥር"
+          : "Strings 1st"
+        : isAmharic
+          ? "ሀ–ፐ"
+          : "A–Z",
+    noMatchingHymns: isAmharic ? "ምንም የሚመሳሰል መዝሙር አልተገኘም" : "No matching hymns found",
+    resetFiltersBtn: isAmharic ? "ማጣሪያ አጥፋ" : "Reset filters",
+    filtersTitle: isAmharic ? "ማጣሪያ" : "Filters",
+    filterReset: isAmharic ? "አጽዳ" : "Reset",
+    filterKignitHeading: isAmharic ? "ቅኝት" : "Kignit",
+    filterSingerHeading: isAmharic ? "ዘማሪ" : "Singer",
+    showHymnsBtn: (count) =>
+      isAmharic ? `${count} መዝሙሮችን አሳይ` : `Show ${count} ${count === 1 ? "hymn" : "hymns"}`,
+    tuneForSongBtn: isAmharic ? "ለዚህ መዝሙር ቃኝ" : "Tune for this song",
+    stringNumbersHeading: isAmharic ? "የክር ቁጥሮች" : "String numbers",
+    lyricsHeading: isAmharic ? "ግጥም" : "Lyrics",
+    noStringTabNote: isAmharic
+      ? "የክር ቁጥር አልተመዘገበም — ግጥሙን እና ቅኝቱን ይጠቀሙ።"
+      : "String numbers not included in this book edition — follow the kignit above.",
+    pageShort: (page) => (isAmharic ? `ገጽ ${page}` : `p. ${page}`),
+    addToSetlistTitle: isAmharic ? "ወደ Setlist ጨምር" : "Add to setlist",
+    newSetlistBtn: isAmharic ? "አዲስ Setlist" : "New setlist",
+    newSetlistPrompt: isAmharic ? "የ Setlist ስም" : "Setlist name",
+    newSetlistHint: isAmharic ? "ለምሳሌ፡ የጾም ልምምድ" : "e.g. Sunday fasting practice",
+    createBtn: isAmharic ? "ፍጠር" : "Create",
+    cancelBtn: isAmharic ? "ሰርዝ" : "Cancel",
+    doneBtn: isAmharic ? "ተጠናቋል" : "Done",
+    myHymnsTitleA: isAmharic ? "የእኔ" : "My",
+    myHymnsTitleB: isAmharic ? "መዝሙሮች" : "Hymns",
+    setlistsTab: "Setlists",
+    savedTab: isAmharic ? "የተቀመጡ" : "Saved",
+    noSetlistsYet: isAmharic ? "እስካሁን Setlist አልተፈጠረም" : "No setlists yet",
+    noSetlistsSub: isAmharic
+      ? "ለልምምድ መዝሙሮችን በቅኝት ለማደራጀት አዲስ Setlist ይፍጠሩ።"
+      : "Create a practice list to group hymns by kignit.",
+    noSavedYet: isAmharic ? "እስካሁን የተቀመጠ መዝሙር የለም" : "No saved hymns yet",
+    noSavedSub: isAmharic
+      ? "በማንኛውም መዝሙር ላይ ያለውን የዕልባት ምልክት ነክተው እዚህ ያስቀምጡ።"
+      : "Tap the bookmark icon on any hymn to keep it handy here.",
+    retuneCountLabel: (retunes) => {
+      if (retunes === 0) return isAmharic ? "ድጋሚ መቃኘት አያስፈልግም" : "no retune";
+      if (isAmharic) return `${retunes} ጊዜ መቃኘት`;
+      return `${retunes} ${retunes === 1 ? "retune" : "retunes"}`;
+    },
+    startPracticeBtn: isAmharic ? "ልምምድ ጀምር" : "Start practice",
+    tuneFirstLabel: isAmharic ? "መጀመሪያ ይቃኙ" : "Tune first",
+    retuneHereLabel: isAmharic ? "እዚህ ቅኝት ይቀይሩ" : "Retune here",
+    tuneShortBtn: isAmharic ? "ቃኝ" : "Tune",
+    deleteSetlistTitle: isAmharic ? "Setlist ይሰረዝ?" : "Delete setlist?",
+
+    // Begena String Extractor
+    extractStringsBtn: isAmharic ? "የበገና ክሮችን አውጣ" : "Extract Begena Strings",
+    extractEyebrow: isAmharic ? "የክር አውጪ" : "String Extractor",
+    extractProgressTitleA: isAmharic ? "ክሮችን" : "Reading",
+    extractProgressTitleB: isAmharic ? "በማንበብ ላይ" : "the strings",
+    stepSeparateBegena: isAmharic ? "በገናውን ከድምፅ በመለየት ላይ" : "Separate begena from voice",
+    stepDetectPitches: isAmharic ? "የክሮችን ድምፅ በመለየት ላይ" : "Detect string pitches",
+    stepBuildNumbers: isAmharic ? "የክር ቁጥሮችን በማዘጋጀት ላይ" : "Build string numbers",
+    extractResultTitleA: isAmharic ? "የተገኙ" : "Strings",
+    extractResultTitleB: isAmharic ? "ክሮች" : "found",
+    confidenceLabel: (pct) => (isAmharic ? `${pct}% እርግጠኝነት` : `${pct}% confidence`),
+    stringsOverTimeLabel: isAmharic ? "ክሮች በጊዜ ሂደት" : "Strings over time",
+    orderingTraditional: isAmharic ? "የበገና ቅደም ተከተል" : "Begena (2-3-1-5-4)",
+    orderingAscending: isAmharic ? "1–5 (ደረጃ)" : "Scale (1–5)",
+    extractWarningBanner: isAmharic
+      ? "የድምፅ ማውጣት ግምታዊ ስለሆነ፣ የተቆራረጡ መስመሮችን በጆሮ ያረጋግጡ።"
+      : "Audio extraction is an estimate — verify dashed lines by ear.",
+    saveToLibraryBtn: isAmharic ? "ወደ መዝሙር ቤት አስቀምጥ" : "Save to Library",
+    savedToLibraryBtn: isAmharic ? "በመዝሙር ቤት ተቀምጧል ✓" : "Saved to Library ✓",
+    copyStringsBtn: isAmharic ? "ቅዳ" : "Copy",
+    copiedStringsNotice: isAmharic ? "ተቀድቷል ✓" : "Copied ✓",
 
     appearanceLabel: isAmharic ? "ገጽታ" : "Appearance",
     lightModeLabel: isAmharic ? "ብሩህ" : "Light",
@@ -300,6 +470,9 @@ export function getAppStrings(isAmharic: boolean): AppStrings {
     dockSummaryDetector: isAmharic
       ? { name: "ፈላጊ", desc: "የመዝሙሩን ቅኝት ይለዩ" }
       : { name: "Detector", desc: "Find the kignit of a mezmur" },
+    dockSummaryLibrary: isAmharic
+      ? { name: "መዝሙር", desc: "የበገና መዝሙሮችን እና የክር ቁጥሮችን ያንብቡ" }
+      : { name: "Library", desc: "Read begena hymns & string numbers" },
     dockSummaryScales: isAmharic
       ? { name: "ቅኝቶች", desc: "ሁሉንም ቅኝቶች በመነሻ ድምፅ ይመልከቱ" }
       : { name: "Scales", desc: "Browse every kignit by tonic" },
@@ -317,6 +490,14 @@ export function getAppStrings(isAmharic: boolean): AppStrings {
     coachDetActionBody: isAmharic
       ? "በማይክሮፎን ያዳምጡ ወይም የድምፅ ፋይል ይምረጡ።"
       : "Listen through the microphone, or upload an audio file.",
+    coachLibSearchTitle: isAmharic ? "መዝሙሮችን ይፈልጉ" : "Search & filter",
+    coachLibSearchBody: isAmharic
+      ? "በመዝሙር ስም፣ በዘማሪ ወይም በቅኝት ይፈልጉ እና ያጣሩ።"
+      : "Search by title, zemari, or lyrics, and filter by kignit.",
+    coachLibSetlistsTitle: isAmharic ? "የእኔ መዝሙሮች" : "Saved & Setlists",
+    coachLibSetlistsBody: isAmharic
+      ? "የወደዷቸውን መዝሙሮች ያስቀምጡ ወይም ለመለማመጃ Setlists ይፍጠሩ።"
+      : "Bookmark hymns or organize them into practice setlists.",
     coachRefTonicTitle: isAmharic ? "መነሻ ድምፅ ይምረጡ" : "Pick a tonic",
     coachRefTonicBody: isAmharic
       ? "ዝርዝሩን ከፍተው መነሻ ድምፅ ይምረጡ።"

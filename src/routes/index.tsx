@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { KignitHeader } from "@/components/KignitHeader";
 import {
   CollapsibleTipBanner,
@@ -47,6 +47,7 @@ function freqToNoteName(freq: number, pitchNames: string[]): string {
 
 function DetectorPage() {
   const { strings } = useSettings();
+  const navigate = useNavigate();
   const {
     status,
     error,
@@ -62,6 +63,7 @@ function DetectorPage() {
     fileDuration,
     selectedDuration,
     waveformPeaks,
+    isFileResult,
     pendingEntry,
     entryName,
     savedFlash,
@@ -461,21 +463,30 @@ function DetectorPage() {
       {/* Detection Results */}
       {matches.length > 0 && (
         <section className="mt-7">
-          <div className="mb-4 flex items-center justify-between gap-2 border-b border-[var(--line)] pb-3">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] pb-3">
             <h2
               className="font-display text-2xl font-extrabold text-[var(--ink)]"
               style={{ letterSpacing: isAm ? "-0.01em" : "-0.03em" }}
             >
               {strings.detectedKignitHeading}
             </h2>
-            {fileName && waveformPeaks.length > 0 && status === "done" && (
-              <button
-                type="button"
-                onClick={backToCrop}
-                className="font-mono-kignit rounded-xl border border-[var(--chip-border)] bg-[var(--card)] px-3 py-1.5 text-[11px] font-medium text-[var(--ink)] transition hover:bg-[var(--card2)]"
-              >
-                {strings.adjustSegmentBtn}
-              </button>
+            {isFileResult && fileName && waveformPeaks.length > 0 && status === "done" && (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void navigate({ to: "/strings" })}
+                  className="font-mono-kignit rounded-xl border border-[var(--chip-border)] bg-[var(--card)] px-3 py-1.5 text-[11px] font-semibold text-[var(--ink)] transition hover:bg-[var(--card2)]"
+                >
+                  {strings.extractStringsBtn}
+                </button>
+                <button
+                  type="button"
+                  onClick={backToCrop}
+                  className="font-mono-kignit rounded-xl border border-[var(--chip-border)] bg-[var(--card)] px-3 py-1.5 text-[11px] font-medium text-[var(--ink)] transition hover:bg-[var(--card2)]"
+                >
+                  {strings.adjustSegmentBtn}
+                </button>
+              </div>
             )}
           </div>
 
@@ -554,11 +565,31 @@ function DetectorPage() {
 
           <div className="space-y-3">
             {matches.map((m, idx) => (
-              <DetailedMatchCard
-                key={`${m.kignit.name}-${m.tonic}-${idx}`}
-                match={m}
-                isTop={idx === 0}
-              />
+              <div key={`${m.kignit.name}-${m.tonic}-${idx}`} className="space-y-3">
+                <DetailedMatchCard match={m} isTop={idx === 0} />
+                {idx === 0 && isFileResult && (
+                  <KignitNoticeBanner
+                    tone="tip"
+                    icon={
+                      <svg
+                        width="15"
+                        height="15"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.1"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M6 8.5a6.5 6.5 0 1 1 13 0c0 6-6 6-6 10a3.5 3.5 0 1 1-7 0" />
+                        <path d="M15 8.5a2.5 2.5 0 0 0-5 0v1a2 2 0 1 1 0 4" />
+                      </svg>
+                    }
+                    title={strings.uploadAccuracyTipTitle}
+                    body={strings.uploadAccuracyTipBody}
+                  />
+                )}
+              </div>
             ))}
           </div>
         </section>

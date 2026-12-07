@@ -19,8 +19,9 @@ export function CoachMarkOverlay() {
     useSettings();
   const { status } = useDetector();
 
-  const tab: CoachTabKey =
-    pathname === "/kignits"
+  const tab: CoachTabKey = pathname.startsWith("/library")
+    ? "library"
+    : pathname === "/kignits"
       ? "scales"
       : pathname === "/tuner"
         ? "tuner"
@@ -53,7 +54,8 @@ export function CoachMarkOverlay() {
     !languageModalOpen &&
     !isCoachSeen(tab) &&
     !(tab === "detector" && status !== "idle") &&
-    !(tab === "history" && !historyReady);
+    !(tab === "history" && !historyReady) &&
+    !pathname.startsWith("/strings");
 
   const steps: CoachStep[] =
     tab === "detector"
@@ -77,6 +79,7 @@ export function CoachMarkOverlay() {
             title: strings.coachDockTitle,
             summaryRows: [
               strings.dockSummaryDetector,
+              strings.dockSummaryLibrary,
               strings.dockSummaryScales,
               strings.dockSummaryTuner,
               strings.dockSummaryHistory,
@@ -92,56 +95,73 @@ export function CoachMarkOverlay() {
             padding: 6,
           },
         ]
-      : tab === "scales"
+      : tab === "library"
         ? [
             {
-              targetId: "kignit-tonic-card",
-              title: strings.coachRefTonicTitle,
-              body: strings.coachRefTonicBody,
-              borderRadius: 24,
+              targetId: "kignit-library-search",
+              title: strings.coachLibSearchTitle,
+              body: strings.coachLibSearchBody,
+              borderRadius: 28,
               padding: 6,
             },
             {
-              targetId: "kignit-scale-card-0",
-              title: strings.coachRefScaleTitle,
-              body: strings.coachRefScaleBody,
+              targetId: "kignit-library-setlists",
+              title: strings.coachLibSetlistsTitle,
+              body: strings.coachLibSetlistsBody,
               borderRadius: 24,
-              padding: 6,
+              padding: 8,
             },
           ]
-        : tab === "tuner"
+        : tab === "scales"
           ? [
               {
-                targetId: "kignit-tuner-gauge",
-                title: strings.coachTunGaugeTitle,
-                body: strings.coachTunGaugeBody,
+                targetId: "kignit-tonic-card",
+                title: strings.coachRefTonicTitle,
+                body: strings.coachRefTonicBody,
                 borderRadius: 24,
-                padding: 8,
+                padding: 6,
               },
               {
-                targetId: "kignit-tuner-start",
-                title: strings.coachTunStartTitle,
-                body: strings.coachTunStartBody,
-                borderRadius: 28,
+                targetId: "kignit-scale-card-0",
+                title: strings.coachRefScaleTitle,
+                body: strings.coachRefScaleBody,
+                borderRadius: 24,
                 padding: 6,
               },
             ]
-          : [
-              {
-                targetId: "kignit-history-row-0",
-                title: strings.coachHisRowTitle,
-                body: strings.coachHisRowBody,
-                borderRadius: 22,
-                padding: 6,
-              },
-              {
-                targetId: "kignit-history-clear",
-                title: strings.coachHisClearTitle,
-                body: strings.coachHisClearBody,
-                borderRadius: 20,
-                padding: 6,
-              },
-            ];
+          : tab === "tuner"
+            ? [
+                {
+                  targetId: "kignit-tuner-gauge",
+                  title: strings.coachTunGaugeTitle,
+                  body: strings.coachTunGaugeBody,
+                  borderRadius: 24,
+                  padding: 8,
+                },
+                {
+                  targetId: "kignit-tuner-start",
+                  title: strings.coachTunStartTitle,
+                  body: strings.coachTunStartBody,
+                  borderRadius: 28,
+                  padding: 6,
+                },
+              ]
+            : [
+                {
+                  targetId: "kignit-history-row-0",
+                  title: strings.coachHisRowTitle,
+                  body: strings.coachHisRowBody,
+                  borderRadius: 22,
+                  padding: 6,
+                },
+                {
+                  targetId: "kignit-history-clear",
+                  title: strings.coachHisClearTitle,
+                  body: strings.coachHisClearBody,
+                  borderRadius: 20,
+                  padding: 6,
+                },
+              ];
 
   const currentStep = steps[stepIdx];
 

@@ -3,10 +3,10 @@ import { useState } from "react";
 import { KignitHeader } from "@/components/KignitHeader";
 import { CollapsibleTipBanner } from "@/components/KignitNotice";
 import {
-  getLocalizedKignitDescription,
+  formatScaleSteps,
   getLocalizedKignitName,
   KIGNITS,
-  scaleIntervals,
+  scaleDegrees,
   scaleNotes,
 } from "@/lib/pitch";
 import { useSettings } from "@/lib/settings";
@@ -117,7 +117,8 @@ function KignitsPage() {
       {/* 6 Kignit Cards */}
       <ul className="mt-4 space-y-3.5">
         {KIGNITS.map((k, kIdx) => {
-          const intervals = scaleIntervals(k);
+          const stepsLabel = formatScaleSteps(k);
+          const degrees = scaleDegrees(k);
           const scale = scaleNotes(k, tonic, isAm);
 
           return (
@@ -140,16 +141,12 @@ function KignitsPage() {
                 )}
               </div>
 
-              <p className="font-mono-kignit mt-2 text-[12.5px] leading-[1.55] text-[var(--mute)]">
-                {getLocalizedKignitDescription(k, isAm)}
-              </p>
-
               <div className="mt-3.5">
                 <p
                   className="font-mono-kignit text-[10px] font-medium uppercase text-[var(--mute)]"
                   style={{ letterSpacing: isAm ? "0.03em" : "0.12em" }}
                 >
-                  {`${strings.scaleWord} · ${intervals.join(" – ")} ${strings.semitonesWord}`.toUpperCase()}
+                  {`${strings.scaleWord} · ${stepsLabel}`.toUpperCase()}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {scale.map((n, idx) => (

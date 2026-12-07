@@ -16,9 +16,10 @@ import { FloatingDock } from "../components/FloatingDock";
 import { LanguageModal } from "../components/LanguageModal";
 import { OnboardingOverlay } from "../components/OnboardingOverlay";
 import { DetectorProvider, useDetector } from "../lib/detector-store";
+import { LibraryProvider } from "../lib/library-store";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { capturePageView, initPostHog } from "../lib/posthog";
-import { SettingsProvider } from "../lib/settings";
+import { SettingsProvider, useSettings } from "../lib/settings";
 
 function NotFoundComponent() {
   return (
@@ -169,6 +170,8 @@ function AppChrome() {
     }
   }, [location.pathname, stopIfRecording]);
 
+  const showDock = !location.pathname.startsWith("/strings");
+
   return (
     <div className="relative min-h-screen bg-[var(--bg)] text-[var(--ink)] transition-colors duration-200">
       <div className="kignit-grain" />
@@ -176,12 +179,17 @@ function AppChrome() {
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
       </main>
-      <FloatingDock />
+      {showDock && <FloatingDock />}
       <OnboardingOverlay />
       <LanguageModal />
       <CoachMarkOverlay />
     </div>
   );
+}
+
+function LibraryWithSettings({ children }: { children: ReactNode }) {
+  const { isAmharic } = useSettings();
+  return <LibraryProvider isAmharic={isAmharic}>{children}</LibraryProvider>;
 }
 
 function RootComponent() {
@@ -194,9 +202,11 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <SettingsProvider>
-        <DetectorProvider>
-          <AppChrome />
-        </DetectorProvider>
+        <LibraryWithSettings>
+          <DetectorProvider>
+            <AppChrome />
+          </DetectorProvider>
+        </LibraryWithSettings>
       </SettingsProvider>
     </QueryClientProvider>
   );

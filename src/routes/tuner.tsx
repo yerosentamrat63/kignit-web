@@ -1,7 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { KignitTag } from "@/components/BegenaBadges";
 import { KignitHeader } from "@/components/KignitHeader";
 import { TunerGauge } from "@/components/TunerGauge";
+import { kignitMetaOf } from "@/lib/begena-library";
+import { useLibrary } from "@/lib/library-store";
 import { yinDetect } from "@/lib/pitch";
 import { useSettings } from "@/lib/settings";
 
@@ -31,6 +34,8 @@ function freqToNoteReading(freq: number, pitchNames: string[]) {
 
 function TunerPage() {
   const { strings } = useSettings();
+  const { targetSong, setTargetSong } = useLibrary();
+  const [selectedStringIdx, setSelectedStringIdx] = useState<number | null>(null);
   const [active, setActive] = useState(false);
   const [noteIdx, setNoteIdx] = useState<number | null>(null);
   const [octave, setOctave] = useState(0);
@@ -58,6 +63,9 @@ function TunerPage() {
   }
 
   useEffect(() => () => cleanup(), []);
+  useEffect(() => {
+    setSelectedStringIdx(null);
+  }, [targetSong?.id]);
 
   async function start() {
     setError(null);
@@ -152,6 +160,8 @@ function TunerPage() {
   const hasNote = active && noteIdx != null;
   const inTune = hasNote && Math.abs(cents) <= 3;
 
+  const songKignitMeta = targetSong ? kignitMetaOf(targetSong.kignit) : null;
+
   return (
     <div
       className="mx-auto max-w-xl px-5"
@@ -162,14 +172,53 @@ function TunerPage() {
     >
       <KignitHeader
         eyebrow={strings.tunerEyebrow}
-        titleA={strings.tunerTitleA}
-        titleB={strings.tunerTitleB}
+        titleA={targetSong ? strings.tuneBegenaTitleA : strings.tunerTitleA}
+        titleB={targetSong ? strings.tuneBegenaTitleB : strings.tunerTitleB}
       />
+
+      {targetSong && songKignitMeta && (
+        <div className="kignit-card mt-4 flex items-center justify-between gap-2 rounded-[22px] px-4 py-3">
+          <div className="min-w-0 flex-1">
+            <div className="font-mono-kignit text-[10px] font-semibold uppercase tracking-[0.11em] text-[var(--mute)]">
+              {strings.tuningForLabel}
+            </div>
+            <div className="mt-0.5 truncate font-display text-[16.5px] font-bold text-[var(--ink)]">
+              {targetSong.title}
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <KignitTag kignitId={targetSong.kignit} isAmharic={isAm} />
+              {targetSong.zemari && (
+                <span className="font-display text-xs text-[var(--mute)]">
+                  {isAm ? targetSong.zemari : targetSong.zemariEn || targetSong.zemari}
+                </span>
+              )}
+            </div>
+          </div>
+          <button
+            type="button"
+            aria-label={strings.chromaticModeLabel}
+            onClick={() => setTargetSong(null)}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--mute)] transition hover:bg-[var(--card2)] hover:text-[var(--ink)]"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.1"
+            >
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+      )}
 
       {/* Gauge Card */}
       <div
         id="kignit-tuner-gauge"
-        className="kignit-card mt-5 flex flex-col items-center rounded-[28px] px-4 pb-5 pt-7"
+        className={`kignit-card ${targetSong ? "mt-3.5" : "mt-5"} flex flex-col items-center rounded-[28px] px-4 pb-5 pt-7`}
       >
         <TunerGauge
           active={active}
@@ -303,6 +352,55 @@ function TunerPage() {
           </button>
         )}
       </div>
+
+      {songKignitMeta && (
+        <div className="kignit-card mt-3.5 rounded-[24px] p-4">
+          <div className="mb-3 flex items-center justify-between">
+            <span className="font-mono-kignit text-[10.5px] font-semibold uppercase tracking-[0.13em] text-[var(--mute)]">
+              {strings.stringsHeading}
+            </span>
+            <span className="font-mono-kignit text-[10.5px] font-semibold text-[var(--acc)]">
+              {isAm ? songKignitMeta.nameAm : songKignitMeta.nameEn}
+            </span>
+          </div>
+          <div className="grid grid-cols-5 gap-1.5">
+            {songKignitMeta.intervals.slice(0, 5).map((interval, idx) => {
+              const pc = interval % 12;
+              const isDetected = active && noteIdx === pc;
+              const isStringInTune = inTune && isDetected;
+              const isSelected = selectedStringIdx === idx || isDetected;
+              return (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setSelectedStringIdx((prev) => (prev === idx ? null : idx))}
+                  className="flex flex-col items-center rounded-2xl px-1 py-2.5 transition active:scale-95"
+                  style={{
+                    backgroundColor: isStringInTune
+                      ? "var(--sage)"
+                      : isSelected
+                        ? "var(--acc)"
+                        : "var(--card2)",
+                    color: isStringInTune || isSelected ? "var(--on-acc)" : "var(--ink)",
+                  }}
+                >
+                  <span
+                    className="font-mono-kignit text-[10.5px] font-semibold"
+                    style={{
+                      opacity: isStringInTune || isSelected ? 0.8 : 0.7,
+                    }}
+                  >
+                    {idx + 1}
+                  </span>
+                  <span className="font-display mt-1 text-lg font-extrabold leading-none">
+                    {strings.pitchNames[pc]}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

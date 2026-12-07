@@ -1,7 +1,6 @@
 import {
-  getLocalizedKignitDescription,
+  formatScaleSteps,
   getLocalizedKignitName,
-  scaleIntervals,
   scaleNotes,
   type KignitMatch,
 } from "@/lib/pitch";
@@ -62,7 +61,7 @@ export function DetailedMatchCard({ match, isTop }: { match: KignitMatch; isTop:
   const isAm = strings.isAmharic;
   const pct = Math.max(0, Math.min(100, Math.round(match.score * 100)));
   const tonicName = strings.pitchNames[match.tonic] ?? "—";
-  const intervals = scaleIntervals(match.kignit);
+  const stepsLabel = formatScaleSteps(match.kignit);
   const notes = scaleNotes(match.kignit, match.tonic, isAm);
 
   return (
@@ -96,16 +95,12 @@ export function DetailedMatchCard({ match, isTop }: { match: KignitMatch; isTop:
               </span>
             </div>
 
-            <p className="font-mono-kignit mt-2 text-xs leading-[1.55] text-[var(--mute)]">
-              {getLocalizedKignitDescription(match.kignit, isAm)}
-            </p>
-
             <div className="mt-3">
               <p
                 className="font-mono-kignit text-[10px] font-medium uppercase text-[var(--mute)]"
                 style={{ letterSpacing: isAm ? "0.03em" : "0.12em" }}
               >
-                {`${strings.scaleWord} · ${intervals.join(" – ")} ${strings.semitonesWord}`.toUpperCase()}
+                {`${strings.scaleWord} · ${stepsLabel}`.toUpperCase()}
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {notes.map((n, idx) => (

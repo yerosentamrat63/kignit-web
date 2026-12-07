@@ -7,47 +7,21 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { analyzeSamplesAsync, computeWaveformPeaks, MAX_SEGMENT_SECONDS } from "./audio-analyzer";
 import { autoCorrelate, freqToPitchClass, matchKignit, type KignitMatch } from "./pitch";
 import { saveEntry, type HistoryEntry } from "./history";
 
 export type DetectorStatus =
   "idle" | "recording" | "loading" | "cropping" | "analyzing" | "done" | "error";
 
-export const MAX_SEGMENT_SECONDS = 120;
+export { MAX_SEGMENT_SECONDS };
 
-function yieldToMainThread(): Promise<void> {
-  return new Promise((r) => setTimeout(r, 16));
-}
-
-function downsample(data: Float32Array, fromRate: number, toRate: number): Float32Array {
-  const ratio = fromRate / toRate;
-  const len = Math.floor(data.length / ratio);
-  const out = new Float32Array(len);
-  for (let i = 0; i < len; i++) {
-    const start = Math.floor(i * ratio);
-    const end = Math.min(Math.floor((i + 1) * ratio), data.length);
-    let sum = 0;
-    for (let j = start; j < end; j++) sum += data[j];
-    out[i] = end > start ? sum / (end - start) : 0;
-  }
-  return out;
-}
-
-function computePeaks(data: Float32Array, bins = 140): number[] {
-  const peaks: number[] = new Array(bins).fill(0);
-  if (data.length === 0) return peaks;
-  const step = data.length / bins;
-  for (let i = 0; i < bins; i++) {
-    const s = Math.floor(i * step);
-    const e = Math.min(data.length, Math.floor((i + 1) * step));
-    let peak = 0;
-    for (let j = s; j < e; j++) {
-      const a = Math.abs(data[j]);
-      if (a > peak) peak = a;
-    }
-    peaks[i] = peak;
-  }
-  return peaks;
+export interface SegmentForStrings {
+  samples: Float32Array;
+  sampleRate: number;
+  fileName: string;
+  rangeLabel: string;
+  knownMatch?: KignitMatch;
 }
 
 interface DetectorContextValue {
@@ -65,6 +39,7 @@ interface DetectorContextValue {
   fileDuration: number;
   selectedDuration: number;
   waveformPeaks: number[];
+  isFileResult: boolean;
   pendingEntry: Omit<HistoryEntry, "id" | "timestamp" | "name"> | null;
   entryName: string;
   savedFlash: boolean;
@@ -79,9 +54,16 @@ interface DetectorContextValue {
   analyzeSegment: () => Promise<void>;
   handleSaveEntry: () => void;
   backToCrop: () => void;
+  getSelectedAudioForStrings: () => SegmentForStrings | null;
 }
 
 const DetectorContext = createContext<DetectorContextValue | null>(null);
+
+function formatSec(seconds: number): string {
+  const m = Math.floor(seconds / 60);
+  const s = Math.floor(seconds % 60);
+  return `${m}:${s.toString().padStart(2, "0")}`;
+}
 
 export function DetectorProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<DetectorStatus>("idle");
@@ -99,6 +81,7 @@ export function DetectorProvider({ children }: { children: ReactNode }) {
   const [fileDuration, setFileDuration] = useState(0);
   const [selectedDuration, setSelectedDuration] = useState(0);
   const [waveformPeaks, setWaveformPeaks] = useState<number[]>([]);
+  const [isFileResult, setIsFileResult] = useState(false);
 
   const [pendingEntry, setPendingEntry] = useState<Omit<
     HistoryEntry,
@@ -136,6 +119,10 @@ export function DetectorProvider({ children }: { children: ReactNode }) {
     setMatches([]);
     setPendingEntry(null);
     setSavedFlash(false);
+    setIsFileResult(false);
+    setFileName("");
+    setWaveformPeaks([]);
+    audioDataRef.current = null;
     histRef.current = new Array(12).fill(0);
     setHistogram([...histRef.current]);
     setLiveLevel(0);
@@ -145,7 +132,6 @@ export function DetectorProvider({ children }: { children: ReactNode }) {
 
     let ctx: AudioContext | null = null;
     try {
-      // Create & resume AudioContext synchronously inside user click for iOS Safari.
       const AC =
         window.AudioContext ||
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -208,8 +194,9 @@ export function DetectorProvider({ children }: { children: ReactNode }) {
     cleanupMic();
     setStatus("analyzing");
     const results = matchKignit(histRef.current).slice(0, 5);
-    const totalNotes = histRef.current.reduce((s, v) => s + v, 0);
+    const totalNotes = histRef.current.reduce((s, v) => s + Math.round(v), 0);
     setMatches(results);
+    setIsFileResult(false);
     setStatus("done");
     statusRef.current = "done";
     setPendingEntry({
@@ -234,6 +221,7 @@ export function DetectorProvider({ children }: { children: ReactNode }) {
     setMatches([]);
     setPendingEntry(null);
     setSavedFlash(false);
+    setIsFileResult(false);
     setFileName(file.name);
     setStatus("loading");
 
@@ -247,13 +235,25 @@ export function DetectorProvider({ children }: { children: ReactNode }) {
       const audioBuf = await ctx.decodeAudioData(arrayBuf);
       ctx.close().catch(() => {});
 
-      const data = audioBuf.getChannelData(0);
+      // Mix all channels down to mono for balanced L/R instrument capture.
+      const len = audioBuf.length;
+      const chCount = audioBuf.numberOfChannels;
+      const mono = new Float32Array(len);
+      if (chCount === 1) {
+        mono.set(audioBuf.getChannelData(0));
+      } else {
+        for (let c = 0; c < chCount; c++) {
+          const ch = audioBuf.getChannelData(c);
+          for (let i = 0; i < len; i++) mono[i] += ch[i] / chCount;
+        }
+      }
+
       const sr = audioBuf.sampleRate;
-      const duration = data.length / sr;
-      audioDataRef.current = data;
+      const duration = len / sr;
+      audioDataRef.current = mono;
       sampleRateRef.current = sr;
       setFileDuration(duration);
-      setWaveformPeaks(computePeaks(data, 140));
+      setWaveformPeaks(computeWaveformPeaks(mono, 140));
 
       const initialEnd = duration > 0 ? Math.min(100, (MAX_SEGMENT_SECONDS / duration) * 100) : 100;
       setSegmentStart(0);
@@ -313,47 +313,33 @@ export function DetectorProvider({ children }: { children: ReactNode }) {
     setProgress(0);
     setStatus("analyzing");
 
-    const sr = sampleRateRef.current;
-    const totalSamples = data.length;
-    const startSample = Math.floor((segmentStart / 100) * totalSamples);
-    const endSample = Math.floor((segmentEnd / 100) * totalSamples);
-    const segmentData = downsample(data.slice(startSample, endSample), sr, 4000);
-    const analysisSr = 4000;
-
-    const windowSize = 1024;
-    const hop = 256;
-    const totalWindows = Math.max(1, Math.floor((segmentData.length - windowSize) / hop));
-    let lastYield = performance.now();
-
-    for (let i = 0; i + windowSize < segmentData.length; i += hop) {
-      const slice = segmentData.slice(i, i + windowSize);
-      const freq = autoCorrelate(slice, analysisSr);
-      if (freq > 60 && freq < 1500) {
-        const pc = freqToPitchClass(freq);
-        histRef.current[pc] += 1;
-      }
-      const windowIndex = Math.floor(i / hop);
-      if (performance.now() - lastYield > 100) {
-        setProgress(Math.round((windowIndex / totalWindows) * 100));
-        await yieldToMainThread();
-        lastYield = performance.now();
-      }
+    try {
+      const result = await analyzeSamplesAsync(
+        data,
+        sampleRateRef.current,
+        segmentStart,
+        segmentEnd,
+        setProgress,
+      );
+      histRef.current = [...result.histogram];
+      setHistogram(result.histogram);
+      setMatches(result.matches);
+      setIsFileResult(true);
+      setStatus("done");
+      setPendingEntry({
+        method: "file",
+        fileName,
+        duration: selectedDuration,
+        matches: result.matches,
+        histogram: result.histogram,
+        totalNotes: result.totalNotes,
+      });
+      setEntryName("");
+      setSavedFlash(false);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Analysis failed");
+      setStatus("error");
     }
-
-    setHistogram([...histRef.current]);
-    const results = matchKignit(histRef.current).slice(0, 5);
-    setMatches(results);
-    setStatus("done");
-    setPendingEntry({
-      method: "file",
-      fileName,
-      duration: selectedDuration,
-      matches: results,
-      histogram: [...histRef.current],
-      totalNotes: histRef.current.reduce((s, v) => s + v, 0),
-    });
-    setEntryName("");
-    setSavedFlash(false);
   }, [fileName, segmentEnd, segmentStart, selectedDuration]);
 
   const handleSaveEntry = useCallback(() => {
@@ -373,6 +359,23 @@ export function DetectorProvider({ children }: { children: ReactNode }) {
     setStatus("cropping");
   }, []);
 
+  const getSelectedAudioForStrings = useCallback((): SegmentForStrings | null => {
+    const data = audioDataRef.current;
+    if (!data) return null;
+    const startIdx = Math.floor((Math.max(0, Math.min(100, segmentStart)) / 100) * data.length);
+    const endIdx = Math.floor((Math.max(0, Math.min(100, segmentEnd)) / 100) * data.length);
+    const segSamples = endIdx > startIdx ? data.slice(startIdx, endIdx) : data.slice();
+    const sSec = (segmentStart / 100) * fileDuration;
+    const eSec = (segmentEnd / 100) * fileDuration;
+    return {
+      samples: segSamples,
+      sampleRate: sampleRateRef.current || 16000,
+      fileName: fileName || "Mezmur",
+      rangeLabel: `${formatSec(sSec)} – ${formatSec(eSec)} (${formatSec(selectedDuration)})`,
+      knownMatch: matches.length > 0 ? matches[0] : undefined,
+    };
+  }, [fileDuration, fileName, matches, segmentEnd, segmentStart, selectedDuration]);
+
   return (
     <DetectorContext.Provider
       value={{
@@ -390,6 +393,7 @@ export function DetectorProvider({ children }: { children: ReactNode }) {
         fileDuration,
         selectedDuration,
         waveformPeaks,
+        isFileResult,
         pendingEntry,
         entryName,
         savedFlash,
@@ -404,6 +408,7 @@ export function DetectorProvider({ children }: { children: ReactNode }) {
         analyzeSegment,
         handleSaveEntry,
         backToCrop,
+        getSelectedAudioForStrings,
       }}
     >
       {children}

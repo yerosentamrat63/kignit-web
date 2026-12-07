@@ -6,7 +6,7 @@ const THEME_KEY = "kignit_theme_mode";
 const ONBOARDING_KEY = "kignit_onboarding_seen";
 const COACH_PREFIX = "kignit_coach_";
 
-export type CoachTabKey = "detector" | "scales" | "tuner" | "history";
+export type CoachTabKey = "detector" | "library" | "scales" | "tuner" | "history";
 
 interface SettingsContextValue {
   hydrated: boolean;
@@ -45,6 +45,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [languageModalOpen, setLanguageModalOpen] = useState(false);
   const [coachSeenMap, setCoachSeenMap] = useState<Record<CoachTabKey, boolean>>({
     detector: true,
+    library: true,
     scales: true,
     tuner: true,
     history: true,
@@ -64,6 +65,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       setOnboardingSeen(localStorage.getItem(ONBOARDING_KEY) === "true");
       setCoachSeenMap({
         detector: localStorage.getItem(`${COACH_PREFIX}detector`) === "true",
+        library: localStorage.getItem(`${COACH_PREFIX}library`) === "true",
         scales: localStorage.getItem(`${COACH_PREFIX}scales`) === "true",
         tuner: localStorage.getItem(`${COACH_PREFIX}tuner`) === "true",
         history: localStorage.getItem(`${COACH_PREFIX}history`) === "true",

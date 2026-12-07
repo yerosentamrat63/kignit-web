@@ -1,7 +1,7 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { useSettings } from "@/lib/settings";
 
-type TabId = "detector" | "scales" | "tuner" | "history";
+type TabId = "detector" | "library" | "scales" | "tuner" | "history";
 
 function DockIcon({ tab, active }: { tab: TabId; active: boolean }) {
   const stroke = active ? "#11120d" : "var(--dock-inactive)";
@@ -9,12 +9,12 @@ function DockIcon({ tab, active }: { tab: TabId; active: boolean }) {
   if (tab === "detector") {
     return (
       <svg
-        width="24"
-        height="24"
+        width="20"
+        height="20"
         viewBox="0 0 24 24"
         fill="none"
         stroke={stroke}
-        strokeWidth="1.8"
+        strokeWidth="1.9"
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden="true"
@@ -25,15 +25,32 @@ function DockIcon({ tab, active }: { tab: TabId; active: boolean }) {
       </svg>
     );
   }
-  if (tab === "scales") {
+  if (tab === "library") {
     return (
       <svg
-        width="24"
-        height="24"
+        width="20"
+        height="20"
         viewBox="0 0 24 24"
         fill="none"
         stroke={stroke}
-        strokeWidth="1.8"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19.5v20H6.5a2.5 2.5 0 0 1 0-5H19.5" />
+      </svg>
+    );
+  }
+  if (tab === "scales") {
+    return (
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke={stroke}
+        strokeWidth="1.9"
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden="true"
@@ -45,12 +62,12 @@ function DockIcon({ tab, active }: { tab: TabId; active: boolean }) {
   if (tab === "tuner") {
     return (
       <svg
-        width="24"
-        height="24"
+        width="20"
+        height="20"
         viewBox="0 0 24 24"
         fill="none"
         stroke={stroke}
-        strokeWidth="1.8"
+        strokeWidth="1.9"
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden="true"
@@ -62,12 +79,12 @@ function DockIcon({ tab, active }: { tab: TabId; active: boolean }) {
   }
   return (
     <svg
-      width="24"
-      height="24"
+      width="20"
+      height="20"
       viewBox="0 0 24 24"
       fill="none"
       stroke={stroke}
-      strokeWidth="1.8"
+      strokeWidth="1.9"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -82,15 +99,21 @@ export function FloatingDock() {
   const { strings } = useSettings();
   const { pathname } = useLocation();
 
-  const items: { tab: TabId; to: "/" | "/kignits" | "/tuner" | "/history"; label: string }[] = [
+  const items: {
+    tab: TabId;
+    to: "/" | "/library" | "/kignits" | "/tuner" | "/history";
+    label: string;
+  }[] = [
     { tab: "detector", to: "/", label: strings.navDetector },
+    { tab: "library", to: "/library", label: strings.navLibrary },
     { tab: "scales", to: "/kignits", label: strings.navScales },
     { tab: "tuner", to: "/tuner", label: strings.navTuner },
     { tab: "history", to: "/history", label: strings.navHistory },
   ];
 
-  const activeTab: TabId =
-    pathname === "/kignits"
+  const activeTab: TabId = pathname.startsWith("/library")
+    ? "library"
+    : pathname === "/kignits"
       ? "scales"
       : pathname === "/tuner"
         ? "tuner"
@@ -106,7 +129,7 @@ export function FloatingDock() {
       <nav
         id="kignit-floating-dock"
         aria-label="Primary navigation"
-        className="pointer-events-auto flex h-16 w-full max-w-md items-center justify-between rounded-[32px] border p-2 transition-colors"
+        className="pointer-events-auto flex h-[68px] w-full max-w-md items-center rounded-[34px] border p-1.5 transition-colors"
         style={{
           backgroundColor: "var(--dock-bg)",
           borderColor: "var(--dock-line)",
@@ -120,22 +143,22 @@ export function FloatingDock() {
               key={item.tab}
               to={item.to}
               aria-current={isActive ? "page" : undefined}
-              className={`flex h-12 min-w-12 items-center justify-center rounded-[24px] transition-all duration-200 ${
-                isActive ? "gap-2 pl-3.5 pr-[18px]" : "px-3 hover:opacity-80"
-              }`}
+              className="flex h-[54px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[26px] px-1 transition-colors duration-150 hover:opacity-90"
               style={{
                 backgroundColor: isActive ? "var(--dock-active)" : "transparent",
+                color: isActive ? "#11120d" : "var(--dock-inactive)",
               }}
             >
               <DockIcon tab={item.tab} active={isActive} />
-              {isActive && (
-                <span
-                  className="font-display text-sm font-bold text-[#11120d]"
-                  style={{ letterSpacing: strings.isAmharic ? "-0.01em" : "-0.015em" }}
-                >
-                  {item.label}
-                </span>
-              )}
+              <span
+                className="font-display max-w-full truncate text-[10.5px] leading-[1.05]"
+                style={{
+                  fontWeight: isActive ? 700 : 500,
+                  letterSpacing: strings.isAmharic ? "-0.01em" : "-0.015em",
+                }}
+              >
+                {item.label}
+              </span>
             </Link>
           );
         })}

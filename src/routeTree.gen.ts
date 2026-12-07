@@ -12,6 +12,8 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as HistoryRouteImport } from './routes/history'
 import { Route as KignitsRouteImport } from './routes/kignits'
+import { Route as LibraryRouteImport } from './routes/library'
+import { Route as StringsRouteImport } from './routes/strings'
 import { Route as TunerRouteImport } from './routes/tuner'
 
 const IndexRoute = IndexRouteImport.update({
@@ -29,6 +31,16 @@ const KignitsRoute = KignitsRouteImport.update({
   path: '/kignits',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LibraryRoute = LibraryRouteImport.update({
+  id: '/library',
+  path: '/library',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StringsRoute = StringsRouteImport.update({
+  id: '/strings',
+  path: '/strings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TunerRoute = TunerRouteImport.update({
   id: '/tuner',
   path: '/tuner',
@@ -39,12 +51,16 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/history': typeof HistoryRoute
   '/kignits': typeof KignitsRoute
+  '/library': typeof LibraryRoute
+  '/strings': typeof StringsRoute
   '/tuner': typeof TunerRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/history': typeof HistoryRoute
   '/kignits': typeof KignitsRoute
+  '/library': typeof LibraryRoute
+  '/strings': typeof StringsRoute
   '/tuner': typeof TunerRoute
 }
 export interface FileRoutesById {
@@ -52,20 +68,31 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/history': typeof HistoryRoute
   '/kignits': typeof KignitsRoute
+  '/library': typeof LibraryRoute
+  '/strings': typeof StringsRoute
   '/tuner': typeof TunerRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/history' | '/kignits' | '/tuner'
+  fullPaths: '/' | '/history' | '/kignits' | '/library' | '/strings' | '/tuner'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/history' | '/kignits' | '/tuner'
-  id: '__root__' | '/' | '/history' | '/kignits' | '/tuner'
+  to: '/' | '/history' | '/kignits' | '/library' | '/strings' | '/tuner'
+  id:
+    | '__root__'
+    | '/'
+    | '/history'
+    | '/kignits'
+    | '/library'
+    | '/strings'
+    | '/tuner'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   HistoryRoute: typeof HistoryRoute
   KignitsRoute: typeof KignitsRoute
+  LibraryRoute: typeof LibraryRoute
+  StringsRoute: typeof StringsRoute
   TunerRoute: typeof TunerRoute
 }
 
@@ -92,6 +119,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof KignitsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/library': {
+      id: '/library'
+      path: '/library'
+      fullPath: '/library'
+      preLoaderRoute: typeof LibraryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/strings': {
+      id: '/strings'
+      path: '/strings'
+      fullPath: '/strings'
+      preLoaderRoute: typeof StringsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tuner': {
       id: '/tuner'
       path: '/tuner'
@@ -106,6 +147,8 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   HistoryRoute: HistoryRoute,
   KignitsRoute: KignitsRoute,
+  LibraryRoute: LibraryRoute,
+  StringsRoute: StringsRoute,
   TunerRoute: TunerRoute,
 }
 export const routeTree = rootRouteImport

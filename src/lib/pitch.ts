@@ -1,23 +1,40 @@
 // Pitch detection (YIN) + pitch-class histogram + Kignit matcher.
 
+export type KignitId =
+  "tizitaMajor" | "tizitaMinor" | "batiMajor" | "batiMinor" | "ambassel" | "anchihoye";
+
+export interface YinDetectionResult {
+  freq: number;
+  clarity: number;
+}
+
+export interface NoteReading {
+  noteName: string;
+  octave: number;
+  cents: number;
+  pitchClass: number;
+}
+
 // YIN algorithm — robust monophonic pitch detection (de Cheveigné & Kawahara).
 // Returns the detected frequency and a "clarity" value (0 = periodic/clean,
 // 1 = no clear period). Returns null when the frame is silence or noise.
 export function yinDetect(
-  buf: Float32Array,
+  buf: Float32Array | Float64Array,
   sampleRate: number,
-  minFreq = 40,
+  minFreq = 55,
   threshold = 0.1,
-): { freq: number; clarity: number } | null {
+  maxFreq = 1600,
+): YinDetectionResult | null {
   const SIZE = buf.length;
+  if (SIZE < 8 || sampleRate <= 0) return null;
+
   let maxLag = Math.min(SIZE - 2, Math.floor(sampleRate / minFreq));
-  if (maxLag < 2) return null;
-  // Keep at least one full period inside the window for reliable detection.
   maxLag = Math.min(maxLag, Math.floor(SIZE / 2));
-  if (maxLag < 2) return null;
+  const minLag = Math.max(2, Math.floor(sampleRate / maxFreq));
+  if (maxLag <= minLag) return null;
 
   const windowLen = SIZE - maxLag;
-  const d = new Float32Array(maxLag + 1);
+  const d = new Float64Array(maxLag + 1);
   for (let tau = 1; tau <= maxLag; tau++) {
     let sum = 0;
     for (let i = 0; i < windowLen; i++) {
@@ -28,7 +45,7 @@ export function yinDetect(
   }
 
   // Cumulative mean normalized difference
-  const dNorm = new Float32Array(maxLag + 1);
+  const dNorm = new Float64Array(maxLag + 1);
   dNorm[0] = 1;
   let runningSum = 0;
   for (let tau = 1; tau <= maxLag; tau++) {
@@ -38,7 +55,7 @@ export function yinDetect(
 
   // Absolute threshold, stepping down to the local minimum
   let tau = -1;
-  for (let t = 2; t <= maxLag; t++) {
+  for (let t = minLag; t <= maxLag; t++) {
     if (dNorm[t] < threshold) {
       while (t + 1 <= maxLag && dNorm[t + 1] < dNorm[t]) t++;
       tau = t;
@@ -48,37 +65,51 @@ export function yinDetect(
   if (tau === -1) return null;
   const clarity = dNorm[tau];
 
-  // Parabolic interpolation for sub-sample precision
+  // Parabolic interpolation for sub-sample precision (guard bounds at tau == maxLag)
   let betterTau = tau;
-  const x0 = dNorm[tau - 1];
-  const x1 = dNorm[tau];
-  const x2 = dNorm[tau + 1];
-  const denom = x0 - 2 * x1 + x2;
-  if (denom !== 0) {
-    const delta = (0.5 * (x0 - x2)) / denom;
-    if (Math.abs(delta) < 1) betterTau = tau + delta;
+  if (tau > 1 && tau + 1 <= maxLag) {
+    const x0 = dNorm[tau - 1];
+    const x1 = dNorm[tau];
+    const x2 = dNorm[tau + 1];
+    const denom = x0 - 2 * x1 + x2;
+    if (denom !== 0) {
+      const delta = (0.5 * (x0 - x2)) / denom;
+      if (Math.abs(delta) < 1) betterTau = tau + delta;
+    }
   }
 
+  if (betterTau <= 0) return null;
   return { freq: sampleRate / betterTau, clarity };
 }
 
 // Backwards-compatible wrapper for callers that only need the frequency.
-// Uses a permissive YIN threshold: a pitch-class histogram only needs recall,
-// octave errors map to the same class and noise is filtered by the caller's
-// frequency band, so rejecting frames is worse than accepting a rare bad one.
-export function autoCorrelate(buf: Float32Array, sampleRate: number): number {
-  const result = yinDetect(buf, sampleRate, 40, 0.4);
+export function autoCorrelate(buf: Float32Array | Float64Array, sampleRate: number): number {
+  const result = yinDetect(buf, sampleRate, 55, 0.35);
   return result ? result.freq : -1;
 }
 
 export function freqToPitchClass(freq: number): number {
-  const noteNum = 12 * (Math.log(freq / 440) / Math.log(2)) + 69;
+  const noteNum = 12 * (Math.log(freq / 440) / Math.LN2) + 69;
   return ((Math.round(noteNum) % 12) + 12) % 12;
 }
 
-// Kignit templates: weighted pitch-class profile relative to tonic (index 0)
-// Weights emphasize scale degrees; approximations based on common tuning.
+export function freqToNote(freq: number, amharic = false): NoteReading {
+  const midi = 12 * (Math.log(freq / 440) / Math.LN2) + 69;
+  const rounded = Math.round(midi);
+  const cents = Math.round((midi - rounded) * 100);
+  const pc = ((rounded % 12) + 12) % 12;
+  const octave = Math.floor(rounded / 12) - 1;
+  const names = amharic ? PITCH_NAMES_AM : PITCH_NAMES;
+  return {
+    noteName: names[pc],
+    octave,
+    cents,
+    pitchClass: pc,
+  };
+}
+
 export interface KignitTemplate {
+  id: KignitId;
   name: string;
   amharic: string;
   description: string;
@@ -92,55 +123,54 @@ const T = (arr: number[]): number[] => {
   return p;
 };
 
-// Values loosely inspired by Ethiopian pentatonic modes (Tizita, Bati, Ambassel, Anchihoye)
-// Index = semitones from tonic. Higher weight = more characteristic.
 export const KIGNITS: KignitTemplate[] = [
   {
+    id: "tizitaMajor",
     name: "Tizita (Major)",
     amharic: "ትዝታ",
     description: "Nostalgic, sweet pentatonic mode. Common in love songs and mezmurs.",
     descriptionAm: "ናፍቆት የሚቀሰቅስ ጣፋጭ የአምስት ድምፅ ቅኝት። በፍቅር ዘፈኖችና በመዝሙሮች የተለመደ።",
-    // 0, 2, 4, 7, 9  (major pentatonic-like)
     profile: T([5, 0, 3, 0, 4, 0, 0, 4, 0, 3, 0, 0]),
   },
   {
+    id: "tizitaMinor",
     name: "Tizita (Minor)",
     amharic: "ትዝታ (ደቂቅ)",
     description: "Melancholic variant of Tizita.",
     descriptionAm: "ለስለስ ያለና ሐዘን አዘል የትዝታ ዓይነት።",
-    // 0, 3, 5, 7, 10
     profile: T([5, 0, 0, 3, 0, 3, 0, 4, 0, 0, 3, 0]),
   },
   {
+    id: "batiMajor",
     name: "Bati (Major)",
     amharic: "ባቲ",
     description: "Bright, festive mode used across Amhara and Oromo music.",
     descriptionAm: "ብሩህና ደስ የሚያሰኝ ቅኝት፤ በአማራና በኦሮሞ ሙዚቃ በስፋት ይውላል።",
-    // 0, 2, 5, 7, 9
-    profile: T([5, 0, 3, 0, 0, 3, 0, 4, 0, 3, 0, 0]),
+    // Ethiopian Bati Major: 1 - 3 - 4 - 5 - 7 (C, E, F, G, B) -> steps 2 – ½ – 1 – 2 – ½
+    profile: T([5, 0, 0, 0, 4, 3, 0, 4, 0, 0, 0, 3]),
   },
   {
+    id: "batiMinor",
     name: "Bati (Minor)",
     amharic: "ባቲ (ደቂቅ)",
     description: "Somber Bati variant.",
     descriptionAm: "የባቲ ረጋ ያለና ሐዘን አዘል ዓይነት።",
-    // 0, 3, 5, 7, 10
     profile: T([5, 0, 0, 3, 0, 3, 0, 4, 0, 0, 3, 0]),
   },
   {
+    id: "ambassel",
     name: "Ambassel",
     amharic: "አምባሰል",
     description: "Reflective, prayerful mode — very common in mezmurs and begena music.",
     descriptionAm: "የጸሎትና የማሰላሰል ስሜት ያለው ቅኝት — በመዝሙርና በበገና በጣም የተለመደ።",
-    // 0, 1, 5, 7, 8
     profile: T([5, 3, 0, 0, 0, 3, 0, 4, 3, 0, 0, 0]),
   },
   {
+    id: "anchihoye",
     name: "Anchihoye",
     amharic: "አንቺሆዬ",
     description: "Playful, spirited mode found in Ethiopian folk and church music.",
     descriptionAm: "በኢትዮጵያ ባህላዊና መንፈሳዊ ዜማዎች ውስጥ የሚዘወተር ደማቅ ቅኝት።",
-    // 0, 1, 5, 6, 8  (approximate)
     profile: T([5, 3, 0, 0, 0, 3, 3, 0, 3, 0, 0, 0]),
   },
 ];
@@ -149,7 +179,8 @@ export const PITCH_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A"
 export const PITCH_NAMES_AM = ["ዶ", "ዶ#", "ሬ", "ሬ#", "ሚ", "ፋ", "ፋ#", "ሶ", "ሶ#", "ላ", "ላ#", "ሲ"];
 
 export function getLocalizedKignitName(k: KignitTemplate, isAmharic: boolean): string {
-  return isAmharic ? k.amharic : k.name;
+  const canonical = KIGNITS.find((item) => item.id === k.id || item.name === k.name) ?? k;
+  return isAmharic ? canonical.amharic : canonical.name;
 }
 
 export function getLocalizedKignitDescription(k: KignitTemplate, isAmharic: boolean): string {
@@ -184,7 +215,7 @@ function correlate(a: number[], b: number[]): number {
 }
 
 function rotate(arr: number[], n: number): number[] {
-  return arr.map((_, i) => arr[(i - n + 12 + 12) % 12]);
+  return arr.map((_, i) => arr[(i - n + 24) % 12]);
 }
 
 export function matchKignit(histogram: number[]): KignitMatch[] {
@@ -222,4 +253,15 @@ export function scaleIntervals(template: KignitTemplate): number[] {
   const ints: number[] = [];
   for (let i = 1; i < degs.length; i++) ints.push(degs[i] - degs[i - 1]);
   return ints;
+}
+
+// Formats scale intervals in whole/half tone steps (e.g. `1 – 1 – 1½ – 1 – 1½`).
+export function formatScaleSteps(template: KignitTemplate): string {
+  return scaleIntervals(template)
+    .map((s) => {
+      if (s % 2 === 0) return `${Math.floor(s / 2)}`;
+      if (s === 1) return "½";
+      return `${Math.floor(s / 2)}½`;
+    })
+    .join(" – ");
 }
